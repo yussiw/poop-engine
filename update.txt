@@ -1,1 +1,2 @@
-this is for auto update build on yaml 
+this is for auto update build on yaml
+crash-handler: 2026-12-12
