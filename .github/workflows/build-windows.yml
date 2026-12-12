@@ -1,0 +1,56 @@
+name: Build Windows
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'update.txt'
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: krdlab/setup-haxe@v1
+        with:
+          haxe-version: 4.3.6
+
+      - name: Instalar libs
+        run: |
+          haxelib setup C:/haxelib
+          haxelib install lime 8.1.2 --quiet
+          haxelib install openfl 9.3.3 --quiet
+          haxelib install flixel 5.6.1 --quiet
+          haxelib install flixel-addons 3.2.2 --quiet
+          haxelib install hscript 2.5.0 --quiet
+          haxelib git thx.core https://github.com/fponticelli/thx.core.git 2bf2b992e06159510f595554e6b952e47922f128
+haxelib git thx.semver https://github.com/fponticelli/thx.semver.git bdb191fe7cf745c02a980749906dbf22719e200b
+          haxelib install jsonpath --quiet
+          haxelib install jsonpatch --quiet
+          haxelib git polymod https://github.com/FunkinCrew/polymod.git acfdc2e26722f20339a2bc0cc8cd7dd5fe0c6b5e
+          haxelib install hxcpp --quiet
+
+      - name: Compilar
+        run: haxelib run lime build windows -final
+
+      - name: Mostrar linhas do Character.h (so se falhar)
+        if: failure()
+        run: |
+          Get-Content export/release/windows/obj/include/Character.h | Select-Object -First 70 | ForEach-Object -Begin {$i=0} -Process {$i++; "$i`: $_"}
+
+      - name: Zipar
+        run: Compress-Archive -Path export/release/windows/bin/* -DestinationPath PoopEngine-windows.zip
+
+      - name: Publicar release (nightly-windows)
+        if: github.ref_name == github.event.repository.default_branch
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          SHORT=${GITHUB_SHA::7}
+          cp PoopEngine-windows.zip "PoopEngine-windows-$SHORT.zip"
+          gh release delete nightly-windows --cleanup-tag --yes || true
+          gh release create nightly-windows "PoopEngine-windows-$SHORT.zip" --target "$GITHUB_SHA" --title "Windows $SHORT" --notes "$(git log -1 --pretty=%s)" --prerelease
