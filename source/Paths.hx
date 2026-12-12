@@ -7,6 +7,8 @@ import haxe.Json;
 import openfl.Assets;
 import openfl.display.BitmapData;
 import openfl.media.Sound;
+import polymod.Polymod;
+import polymod.PolymodConfig;
 #if sys
 import sys.FileSystem;
 import sys.io.File;
@@ -88,6 +90,7 @@ class Paths {
 		infoCache.clear();
 		var saved:String = FlxG.save.data.mod;
 		activeMod = (saved != null && saved != "" && FileSystem.exists(modsDir() + saved) && FileSystem.isDirectory(modsDir() + saved)) ? saved : "";
+		initScriptClasses();
 		trace('[Paths] raiz=$rootPath mods=${modsDir()} ativo="$activeMod" encontrados=${listMods()}');
 		#end
 	}
@@ -203,6 +206,7 @@ class Paths {
 		activeMod = name == null ? "" : name;
 		FlxG.save.data.mod = activeMod;
 		FlxG.save.flush();
+		initScriptClasses();
 		clearCache();
 	}
 	public static function nextMod():String {
@@ -214,6 +218,51 @@ class Paths {
 	public static function reload():Void {
 		init();
 		clearCache();
+	}
+
+	/**
+	 * Loads .hxc scripted classes using the Polymod/HScript class system.
+	 * The legacy .hx event-script loader remains separate and unchanged.
+	 */
+	static function initScriptClasses():Void {
+		#if sys
+		PolymodConfig.scriptClassExt = [".hxc"];
+		Polymod.clearScripts();
+
+		if (activeMod == "")
+			return;
+
+		var info = modInfo(activeMod);
+		if (info == null || !info.hasMeta) {
+			trace('[Paths] .hxc ignorado: o mod "$activeMod" precisa de _polymod_meta.json.');
+			return;
+		}
+
+		try {
+			Polymod.onError = function(error) trace('[Polymod] $error');
+			Polymod.addDefaultImport(Character);
+			Polymod.addDefaultImport(Paths);
+			Polymod.addDefaultImport(FlxG);
+			Polymod.addDefaultImport(FlxSprite);
+			Polymod.addDefaultImport(FlxColor);
+
+			var loaded = Polymod.init({
+				modRoot: modsDir(),
+				dirs: [activeMod],
+				framework: OPENFL,
+				assetPrefix: "",
+				apiVersionRule: "*",
+				skipDependencyChecks: true,
+				useScriptedClasses: true
+			});
+
+			var count = ScriptedCharacter.listScriptClasses().length;
+			trace('[Paths] Polymod .hxc: ${loaded == null ? 0 : loaded.length} mod(s), $count classe(s).');
+		} catch (e:Dynamic) {
+			Polymod.clearScripts();
+			trace('[Paths] erro ao carregar .hxc: $e');
+		}
+		#end
 	}
 
 	public static function clearCache():Void {
