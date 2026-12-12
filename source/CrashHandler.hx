@@ -35,7 +35,7 @@ class CrashHandler {
 		#end
 	}
 
-	public static function record(kind:String, error:Dynamic, ?script:String, ?stack:Array<haxe.StackItem>, fatal:Bool = true):String {
+	public static function record(kind:String, error:Dynamic, ?script:String, ?stack:Array<haxe.CallStack.StackItem>, fatal:Bool = true):String {
 		var message = Std.string(error);
 		var line = findLine(error);
 		var explanation = explain(message);
