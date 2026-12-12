@@ -11,6 +11,7 @@ import flixel.tweens.FlxTween;
 import flixel.util.FlxColor;
 class PauseSubState extends FlxSubState {
 	var cam:FlxCamera;
+	var pauseCam:FlxCamera;
 	var names:Array<String> = [];
 	var items:FlxTypedGroup<Alphabet>;
 	var sel:Int = 0;
@@ -21,10 +22,13 @@ class PauseSubState extends FlxSubState {
 	}
 	override function create():Void {
 		super.create();
+		pauseCam = new FlxCamera();
+		pauseCam.bgColor = FlxColor.TRANSPARENT;
+		FlxG.cameras.add(pauseCam, false);
 		names = [Lang.get("pause.resume"), Lang.get("pause.restart"), Lang.get("pause.exit")];
 		var bg = new FlxSprite().makeGraphic(FlxG.width, FlxG.height, FlxColor.BLACK);
 		bg.alpha = 0;
-		bg.cameras = [cam];
+		bg.cameras = [pauseCam];
 		add(bg);
 
 		var info = new FlxText(20, 15, 0, PlayState.instance.songName, 32);
@@ -34,19 +38,20 @@ class PauseSubState extends FlxSubState {
 			t.updateHitbox();
 			t.x = FlxG.width - (t.width + 20);
 			t.alpha = 0;
-			t.cameras = [cam];
+			t.cameras = [pauseCam];
 			add(t);
 		}
 		FlxTween.tween(bg, {alpha: 0.6}, 0.4, {ease: FlxEase.quartInOut});
 		FlxTween.tween(info, {alpha: 1, y: 20}, 0.4, {ease: FlxEase.quartInOut, startDelay: 0.3});
 		FlxTween.tween(diff, {alpha: 1, y: diff.y + 5}, 0.4, {ease: FlxEase.quartInOut, startDelay: 0.5});
 		items = new FlxTypedGroup<Alphabet>();
+		items.cameras = [pauseCam];
 		add(items);
 		for (i in 0...names.length) {
 			var a = new Alphabet(0, 70 * i + 30, names[i]);
 			a.isMenuItem = true;
 			a.targetY = i;
-			a.cameras = [cam];
+			a.cameras = [pauseCam];
 			items.add(a);
 		}
 		changeSel(0);
@@ -105,4 +110,12 @@ class PauseSubState extends FlxSubState {
 			}
 		}
 	}
+	override function destroy():Void {
+		if (pauseCam != null) {
+			FlxG.cameras.remove(pauseCam, true);
+			pauseCam = null;
+		}
+		super.destroy();
+	}
+
 }
