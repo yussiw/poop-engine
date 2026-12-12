@@ -9,6 +9,7 @@ import openfl.display.BitmapData;
 import openfl.media.Sound;
 import polymod.Polymod;
 import polymod.PolymodConfig;
+import polymod.backends.PolymodAssets.PolymodAssetType;
 #if sys
 import sys.FileSystem;
 import sys.io.File;
@@ -245,19 +246,22 @@ class Paths {
 			Polymod.addDefaultImport(FlxG);
 			Polymod.addDefaultImport(FlxSprite);
 			Polymod.addDefaultImport(FlxColor);
+			Polymod.addDefaultImport(ScriptedFlxSprite);
 
 			var loaded = Polymod.init({
 				modRoot: modsDir(),
 				dirs: [activeMod],
 				framework: OPENFL,
 				assetPrefix: "",
-				apiVersionRule: "*",
+				extensionMap: [".hxc" => PolymodAssetType.TEXT],
+				apiVersionRule: ">=0.0.0",
 				skipDependencyChecks: true,
 				useScriptedClasses: true
 			});
 
 			var count = ScriptedCharacter.listScriptClasses().length;
-			trace('[Paths] Polymod .hxc: ${loaded == null ? 0 : loaded.length} mod(s), $count classe(s).');
+			var spriteCount = ScriptedFlxSprite.listScriptClasses().length;
+			trace('[Paths] Polymod .hxc: ${loaded == null ? 0 : loaded.length} mod(s), $count classe(s) de personagem, $spriteCount classe(s) de sprite.');
 		} catch (e:Dynamic) {
 			Polymod.clearScripts();
 			trace('[Paths] erro ao carregar .hxc: $e');
