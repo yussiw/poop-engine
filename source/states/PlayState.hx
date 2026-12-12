@@ -388,6 +388,10 @@ class PlayState extends FlxState {
 
 	override function openSubState(s:flixel.FlxSubState):Void {
 		callScript(dead ? "onGameOver" : "onPause");
+		if (!dead) {
+			persistentUpdate = false;
+			FlxG.camera.follow(null);
+		}
 		if (started && !dead) {
 			inst.pause();
 			if (voices != null)
@@ -398,6 +402,11 @@ class PlayState extends FlxState {
 
 	override function closeSubState():Void {
 		super.closeSubState();
+		if (!dead) {
+			persistentUpdate = true;
+			FlxG.camera.follow(camFollow, LOCKON, 0.04);
+			FlxG.camera.focusOn(camFollow.getPosition());
+		}
 		callScript("onResume");
 		if (started && !dead) {
 			inst.resume();
