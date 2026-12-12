@@ -1,5 +1,3 @@
 this is for auto update build on yaml
 crash-handler: 2026-12-12
-crash-handler-screen: 2026-12-12 
-socorro
-vsf
+crash-handler-screen: 2026-12-12 oioiiii
