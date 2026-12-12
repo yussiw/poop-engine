@@ -1,6 +1,9 @@
 name: Build Android APK
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - 'update.txt'
 
 permissions:
   contents: write
