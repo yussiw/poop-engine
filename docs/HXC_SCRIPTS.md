@@ -12,7 +12,7 @@ mods/MyMod/
   data/scripts/characters/bf.hxc
 ```
 
-The mod needs a valid `_polymod_meta.json`. Classes are loaded when the active mod is selected and reloaded when it changes.
+The mod needs a valid `_polymod_meta.json`, including valid Semantic Version values for `api_version` and `mod_version`. Classes are loaded when the active mod is selected and reloaded when it changes.
 
 ## Scripted characters
 
