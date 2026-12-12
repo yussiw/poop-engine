@@ -33,11 +33,6 @@ jobs:
         run: |
           Get-Content export/release/windows/obj/include/Character.h | Select-Object -First 70 | ForEach-Object -Begin {$i=0} -Process {$i++; "$i`: $_"}
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: PoopEngine-windows
-          path: export/release/windows/bin
-
       - name: Zipar
         run: Compress-Archive -Path export/release/windows/bin/* -DestinationPath PoopEngine-windows.zip
 
