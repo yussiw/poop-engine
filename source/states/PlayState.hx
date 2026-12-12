@@ -126,8 +126,8 @@ class PlayState extends FlxState {
 		}
 		var dadPos:Array<Float> = stageData.dad;
 		var bfPos:Array<Float> = stageData.bf;
-		dad = new Character(dadPos[0], dadPos[1], chart.player2, false);
-		bf = new Character(bfPos[0], bfPos[1], chart.player1, true);
+		dad = Character.create(dadPos[0], dadPos[1], chart.player2, false);
+		bf = Character.create(bfPos[0], bfPos[1], chart.player1, true);
 		chars = [dad, bf];
 		var exArr:Array<Dynamic> = chart.chars != null ? chart.chars : [];
 		var ax:Float = stageData.gf != null ? stageData.gf[0] : (dadPos[0] + bfPos[0]) / 2;
@@ -135,7 +135,7 @@ class PlayState extends FlxState {
 		for (ec in exArr) {
 			var ox:Float = ec.dx != null ? ec.dx : 0;
 			var oy:Float = ec.dy != null ? ec.dy : 0;
-			var c = new Character(ax + ox, ay + oy, Std.string(ec.id), false);
+			var c = Character.create(ax + ox, ay + oy, Std.string(ec.id), false);
 			chars.push(c);
 			add(c);
 		}
@@ -282,7 +282,7 @@ class PlayState extends FlxState {
 		if (slot < 0 || slot >= chars.length || id == null || id == "")
 			return;
 		var old = chars[slot];
-		var nu = new Character(old.x, old.y, id, old.isPlayer);
+		var nu = Character.create(old.x, old.y, id, old.isPlayer);
 		var idx = members.indexOf(old);
 		remove(old, true);
 		insert(idx < 0 ? members.length : idx, nu);
