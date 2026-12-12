@@ -105,7 +105,7 @@ class CrashHandler {
 		#end
 		try {
 			var mods = Paths.modsDir();
-			if (mods != null && mods != "") {
+			if (mods != null && mods != "" && mods != "mods/") {
 				var root = haxe.io.Path.directory(haxe.io.Path.removeTrailingSlashes(mods));
 				dirs.push(haxe.io.Path.addTrailingSlash(root) + "crashs/");
 			}
