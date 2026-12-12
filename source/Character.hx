@@ -15,6 +15,17 @@ class Character extends FlxSprite {
         public var icon:String = "face";
         public var healthColor:FlxColor = FlxColor.RED;
 
+        public static function create(x:Float, y:Float, id:String, isPlayer:Bool):Character {
+                var data = CharData.load(id);
+                var className:String = data != null && data.scriptClass != null ? Std.string(data.scriptClass) : id;
+                if (ScriptedCharacter.listScriptClasses().indexOf(className) >= 0) {
+                        var scripted = ScriptedCharacter.scriptInit(className, x, y, id, isPlayer);
+                        if (scripted != null)
+                                return scripted;
+                }
+                return new Character(x, y, id, isPlayer);
+        }
+
         var offs:Map<String, Array<Float>> = new Map();
         var idle:String = "idle";
         var swapSing:Bool = false;
