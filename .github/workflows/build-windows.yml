@@ -1,6 +1,9 @@
 name: Build Windows
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - 'update.txt'
 
 permissions:
   contents: write
