@@ -83,19 +83,43 @@ class CrashHandler {
 	#end
 
 	#if sys
+	static function makeDirectories(dir:String):Bool {
+		try {
+			if (FileSystem.exists(dir))
+				return FileSystem.isDirectory(dir);
+			var parent = haxe.io.Path.directory(haxe.io.Path.removeTrailingSlashes(dir));
+			if (parent != "" && parent != dir && !FileSystem.exists(parent))
+				makeDirectories(haxe.io.Path.addTrailingSlash(parent));
+			FileSystem.createDirectory(dir);
+			return FileSystem.exists(dir) && FileSystem.isDirectory(dir);
+		} catch (e:Dynamic) {
+			return false;
+		}
+	}
+
 	static function saveReport(report:String):String {
 		var dirs:Array<String> = [];
+		#if android
+		dirs.push("/storage/emulated/0/.PoopEngine/crashs/");
+		dirs.push("/sdcard/.PoopEngine/crashs/");
+		#end
 		try {
-			dirs.push(haxe.io.Path.addTrailingSlash(lime.system.System.applicationStorageDirectory));
+			var mods = Paths.modsDir();
+			if (mods != null && mods != "") {
+				var root = haxe.io.Path.directory(haxe.io.Path.removeTrailingSlashes(mods));
+				dirs.push(haxe.io.Path.addTrailingSlash(root) + "crashs/");
+			}
 		} catch (e:Dynamic) {}
+		#if !android
 		try {
-			dirs.push(haxe.io.Path.addTrailingSlash(Sys.getCwd()));
+			dirs.push(haxe.io.Path.addTrailingSlash(Sys.getCwd()) + ".PoopEngine/crashs/");
 		} catch (e:Dynamic) {}
+		#end
 
 		for (dir in dirs) {
 			try {
-				if (!FileSystem.exists(dir))
-					FileSystem.createDirectory(dir);
+				if (!makeDirectories(dir))
+					continue;
 				var index = 0;
 				var path = "";
 				do {
