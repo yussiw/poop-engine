@@ -1,5 +1,12 @@
 package;
 
+import backend.CrashHandler;
+import backend.FpsInfo;
+import backend.Options;
+import backend.Paths;
+import backend.Shaders;
+import ui.TouchCursor;
+
 import flixel.FlxG;
 import flixel.FlxGame;
 import openfl.display.Sprite;

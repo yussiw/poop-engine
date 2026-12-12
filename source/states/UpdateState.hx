@@ -1,12 +1,18 @@
 package states;
 
+import backend.Controls;
+import backend.Lang;
+import backend.Options;
+import backend.Paths;
+import update.Updater;
+
 import flixel.FlxG;
 import flixel.FlxSprite;
 import flixel.FlxState;
 import flixel.math.FlxMath;
 import flixel.text.FlxText;
 import flixel.util.FlxColor;
-import Updater.UpdPhase;
+import update.Updater.UpdPhase;
 
 class UpdateState extends FlxState {
 	static inline var BAR_H:Int = 20;

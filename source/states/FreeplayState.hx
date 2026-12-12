@@ -1,5 +1,14 @@
 package states;
 
+import backend.Controls;
+import backend.Highscore;
+import backend.Lang;
+import backend.Options;
+import backend.Paths;
+import backend.Song;
+import objects.Alphabet;
+import objects.HealthIcon;
+
 import flixel.FlxG;
 import flixel.FlxSprite;
 import flixel.FlxState;

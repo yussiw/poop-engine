@@ -1,4 +1,8 @@
 package states;
+
+import backend.Controls;
+import backend.Paths;
+import backend.Song;
 import flixel.FlxG;
 import flixel.FlxSprite;
 import flixel.FlxState;

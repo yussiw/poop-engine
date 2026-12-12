@@ -1,5 +1,12 @@
 package states;
 
+import backend.Controls;
+import backend.Lang;
+import backend.ModInfo;
+import backend.Options;
+import backend.Paths;
+import objects.Alphabet;
+
 import flixel.FlxG;
 import flixel.FlxSprite;
 import flixel.FlxState;

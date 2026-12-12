@@ -1,5 +1,14 @@
 package states;
-import Options.OptionDef;
+
+import backend.Controls;
+import backend.Lang;
+import backend.Options;
+import backend.Paths;
+import objects.Alphabet;
+import objects.Checkbox;
+import scripting.StateScript;
+import update.Updates;
+import backend.Options.OptionDef;
 import flixel.FlxG;
 import flixel.FlxSprite;
 import flixel.FlxState;

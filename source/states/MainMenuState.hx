@@ -1,4 +1,12 @@
 package states;
+
+import backend.Controls;
+import backend.Options;
+import backend.Paths;
+import scripting.Script;
+import scripting.StateScript;
+import update.GitInfo;
+import update.Updates;
 import flixel.FlxG;
 import flixel.FlxObject;
 import flixel.FlxSprite;

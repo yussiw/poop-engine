@@ -1,5 +1,9 @@
 package states;
 
+import backend.Controls;
+import backend.Paths;
+import objects.Character;
+
 import flixel.FlxG;
 import flixel.FlxObject;
 import flixel.FlxSubState;

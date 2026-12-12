@@ -1,5 +1,20 @@
 package states;
 
+import backend.Conductor;
+import backend.Controls;
+import backend.Highscore;
+import backend.Lang;
+import backend.Options;
+import backend.Paths;
+import backend.Song;
+import objects.Character;
+import objects.HealthIcon;
+import objects.Note;
+import objects.NoteSplash;
+import objects.Strum;
+import scripting.LuaScript;
+import scripting.Script;
+
 import flixel.FlxCamera;
 import flixel.FlxG;
 import flixel.FlxObject;
