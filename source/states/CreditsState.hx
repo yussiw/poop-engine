@@ -201,6 +201,10 @@ class CreditsState extends FlxState {
 			goBack();
 			return;
 		}
+		if (Controls.accept) {
+			accept();
+			return;
+		}
 		if (Controls.tap && Controls.tapY > TOP_H && Controls.tapY < FlxG.height - BOTTOM_H) {
 			for (i in 0...grpItems.members.length) {
 				var it = grpItems.members[i];

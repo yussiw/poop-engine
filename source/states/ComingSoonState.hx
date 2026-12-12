@@ -22,7 +22,7 @@ class ComingSoonState extends FlxState {
 	override function update(elapsed:Float):Void {
 		Controls.update();
 		super.update(elapsed);
-		if (Controls.tap || Controls.swipeRight || Controls.back) {
+		if (Controls.tap || Controls.accept || Controls.swipeRight || Controls.back) {
 			FlxG.sound.play(Paths.sfx("menu/cancel"), 0.6);
 			TransitionSubState.go(back != null ? back() : new MainMenuState());
 		}

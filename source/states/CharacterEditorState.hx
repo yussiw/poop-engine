@@ -150,7 +150,7 @@ class CharacterEditorState extends FlxState {
 			return;
 		}
 		ci = ((i % ids.length) + ids.length) % ids.length;
-		var d:Dynamic = Paths.json('data/characters/${ids[ci]}.json');
+		var d:Dynamic = CharData.load(ids[ci]);
 		if (d == null)
 			d = {image: "characters/bf", anims: []};
 		data = Json.parse(Json.stringify(d));

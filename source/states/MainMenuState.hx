@@ -214,6 +214,10 @@ class MainMenuState extends FlxState {
 			changeItem(1);
 		if (Controls.prev)
 			changeItem(-1);
+		if (Controls.accept) {
+			accept();
+			return;
+		}
 		if (Controls.tap) {
 			for (s in items.members) {
 				var sy = s.y - FlxG.camera.scroll.y * s.scrollFactor.y;

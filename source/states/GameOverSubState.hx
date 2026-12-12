@@ -35,7 +35,7 @@ class GameOverSubState extends FlxSubState {
 		}
 		if (confirmed)
 			return;
-		if (Controls.tap) {
+		if (Controls.tap || Controls.accept) {
 			confirmed = true;
 			dead.playAnim("deathConfirm");
 			FlxG.sound.play(Paths.sfx("gameOverEnd"));

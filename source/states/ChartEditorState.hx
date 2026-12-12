@@ -44,6 +44,9 @@ class ChartEditorState extends FlxState {
 	public static var newName:String = "Nova Musica";
 
 	static var rightTab:Int = 0;
+	static var diff:String = "normal";
+	var ghost:FlxSprite;
+	var erasing:Bool = false;
 
 	static inline var CELL:Int = 44;
 	static inline var CAMW:Int = 36;
@@ -59,11 +62,11 @@ class ChartEditorState extends FlxState {
 	static inline var SEEK_X:Int = 1232;
 	static inline var SEEK_W:Int = 28;
 	static inline var EVW:Int = 34;
-	static inline var C_BG:Int = 0xFF0E0F13;
-	static inline var C_PANEL:Int = 0xFF15161B;
-	static inline var C_BTN:Int = 0xFF1F2128;
-	static inline var C_ACCENT:Int = 0xFF4C8DFF;
-	static inline var C_ACCENT_DIM:Int = 0xFF1F3A66;
+	static inline var C_BG:Int = 0xFF101118;
+	static inline var C_PANEL:Int = 0xFF191B25;
+	static inline var C_BTN:Int = 0xFF272A38;
+	static inline var C_ACCENT:Int = 0xFF8B6CFF;
+	static inline var C_ACCENT_DIM:Int = 0xFF3B2F6B;
 	static inline var C_TEXT:Int = 0xFFE8EAF0;
 	static inline var C_MUTED:Int = 0xFF8B90A0;
 	static inline var C_DANGER:Int = 0xFFFF7B72;
@@ -191,6 +194,9 @@ class ChartEditorState extends FlxState {
 		super.create();
 		if (FlxG.sound.music != null)
 			FlxG.sound.music.stop();
+		var diffs = Song.difficulties(songId);
+		if (diffs.indexOf(diff) < 0)
+			diff = diffs.indexOf("normal") >= 0 ? "normal" : diffs[0];
 		loadChart();
 		Conductor.setBpm(bpm);
 		hitSnd = Paths.sfx("menu/volume");
@@ -199,12 +205,12 @@ class ChartEditorState extends FlxState {
 		var bg = new FlxSprite(0, 0).makeGraphic(FlxG.width, FlxG.height, C_BG, true);
 		add(bg);
 
-		var snd = Paths.audio('songs/$songId/Inst.ogg');
+		var snd = Paths.audio(Song.audioPath(songId, "Inst"));
 		hasInst = snd != null;
 		if (snd == null)
 			snd = Paths.music("freakyMenu");
 		inst = FlxG.sound.load(snd);
-		var vs = Paths.audio('songs/$songId/Voices.ogg');
+		var vs = Paths.audio(Song.audioPath(songId, "Voices"));
 		if (vs != null)
 			voices = FlxG.sound.load(vs);
 
@@ -240,6 +246,10 @@ class ChartEditorState extends FlxState {
 		boxSpr.alpha = 0.3;
 		boxSpr.visible = false;
 		add(boxSpr);
+		ghost = new FlxSprite(0, 0).makeGraphic(1, 1, 0xFFFFFFFF);
+		ghost.alpha = 0.18;
+		ghost.visible = false;
+		add(ghost);
 		buildUi();
 		applyZoom();
 		rebuildMap();
@@ -253,7 +263,7 @@ class ChartEditorState extends FlxState {
 	}
 
 	function loadChart():Void {
-		var raw:Dynamic = isNew ? null : Paths.json('songs/$songId/chart.json');
+		var raw:Dynamic = isNew ? null : (Song.isNew(songId) ? Song.chart(songId, diff) : Paths.json('songs/$songId/chart.json'));
 		if (raw == null) {
 			songObj = {
 				song: newName,
@@ -711,7 +721,7 @@ class ChartEditorState extends FlxState {
 		return t;
 	}
 	function charIcon(id:Dynamic):String {
-		var cj:Dynamic = id != null ? Paths.json('data/characters/' + Std.string(id) + '.json') : null;
+		var cj:Dynamic = id != null ? CharData.load(Std.string(id)) : null;
 		return (cj != null && cj.icon != null) ? Std.string(cj.icon) : "face";
 	}
 	function buildUi():Void {
@@ -735,6 +745,8 @@ class ChartEditorState extends FlxState {
 			l.text = names[i];
 			hdrLbls.push(l);
 		}
+		if (Song.difficulties(songId).length > 1)
+			mk(916, 8, 136, 40, diff.toUpperCase() + "  ▸", nextDiff, 0, 14);
 		mk(1060, 8, 88, 40, "Testar", testSong, 0, 15);
 		mk(1156, 8, 96, 40, "Salvar", function() {
 			save();
@@ -748,12 +760,14 @@ class ChartEditorState extends FlxState {
 		mk(LX + third + 8, 194, third, 36, "‹ Seção", function() navSection(-1));
 		mk(LX + 2 * (third + 8), 194, third, 36, "Seção ›", function() navSection(1));
 
+		#if mobile
 		label(LX, 246, LW, 11, C_MUTED, FlxTextAlign.LEFT).text = "FERRAMENTA";
 		var tn = ["Nota", "Seleção", "Caixa"];
 		for (i in 0...3) {
 			var ti = i;
 			toolBtns.push(mk(LX + i * (third + 8), 264, third, 36, tn[i], function() setTool(ti), 3));
 		}
+		#endif
 		label(LX, 316, LW, 11, C_MUTED, FlxTextAlign.LEFT).text = "GRADE";
 		mk(LX, 334, 48, 36, "‹", function() changeQuant(-1));
 		snapBtn = mk(LX + 56, 334, LW - 112, 36, "", function() changeQuant(1));
@@ -762,6 +776,7 @@ class ChartEditorState extends FlxState {
 		zoomBtn = mk(LX + 56, 378, LW - 112, 36, "", function() setZoom(1));
 		mk(LX + LW - 48, 378, 48, 36, "+", function() changeZoom(1));
 
+		#if mobile
 		label(LX, 430, LW, 11, C_MUTED, FlxTextAlign.LEFT).text = "EDIÇÃO";
 		var half = (LW - 8) / 2;
 		enableWhen(mk(LX, 448, half, 36, "Desfazer", undo), function() return undoS.length > 0);
@@ -783,6 +798,10 @@ class ChartEditorState extends FlxState {
 			}, 0, 17), function() return sel.length > 0);
 		}
 		label(LX, 590, LW, 12, C_MUTED, FlxTextAlign.LEFT).text = "Toque: põe/tira nota\nArraste a nota para baixo: sustain\nArraste no vazio: rolar a grade\nToque na faixa à esquerda: foco da câmera\nToque na faixa à direita: eventos";
+		#else
+		label(LX, 434, LW, 11, C_MUTED, FlxTextAlign.LEFT).text = "ATALHOS";
+		label(LX, 456, LW, 13, C_TEXT, FlxTextAlign.LEFT).text = "Clique: nota  ·  Arrastar: sustain\nBotão direito: apagar\nShift + arrastar: selecionar\nRoda: rolar  ·  Ctrl + roda: zoom\nQ / E: sustain  ·  N: evento\nEspaço: tocar  ·  Setas: navegar\n1 a 8: pôr nota\nCtrl + S: salvar\nCtrl + Z / Y: desfazer / refazer\nCtrl + C / V: copiar / colar\nDelete: apagar seleção";
+		#end
 
 		var tw = (RW - 24) / 4;
 		var tabNames = ["Seção", "Música", "Eventos", "Elenco"];
@@ -956,7 +975,7 @@ class ChartEditorState extends FlxState {
 		hitBtn.act = hitOn;
 		voicesBtn.act = voicesOn;
 		instBtn.act = instOn;
-		for (i in 0...3)
+		for (i in 0...toolBtns.length)
 			toolBtns[i].act = tool == i;
 		for (i in 0...4)
 			tabBtns[i].act = rightTab == i;
@@ -1087,6 +1106,19 @@ class ChartEditorState extends FlxState {
 		curT = msOfStep(st);
 		markDirty();
 		setStatus("BPM mudou: as notas continuam nos mesmos steps (o tempo em ms muda).");
+	}
+
+	function nextDiff():Void {
+		if (dirty) {
+			setStatus("Salve antes de trocar de dificuldade.", true);
+			return;
+		}
+		var diffs = Song.difficulties(songId);
+		diff = diffs[(diffs.indexOf(diff) + 1) % diffs.length];
+		inst.stop();
+		if (voices != null)
+			voices.stop();
+		FlxG.resetState();
 	}
 
 	function changeSpeed(d:Float):Void {
@@ -1366,10 +1398,10 @@ class ChartEditorState extends FlxState {
 		var dx = px - gSX;
 		var dy = py - gSY;
 		if (gMode == 0 && (pHeld || pUp) && dx * dx + dy * dy > 144) {
-			if (tool == 0 && gNote != null && dy > 0) {
+			if (tool == 0 && gNote != null && dy > 0 #if !mobile && !FlxG.keys.pressed.SHIFT #end) {
 				gMode = 2;
 				pushUndo();
-			} else if (tool == 2)
+			} else if (tool == 2 #if !mobile || FlxG.keys.pressed.SHIFT #end)
 				gMode = 3;
 			else {
 				gMode = 1;
@@ -1436,7 +1468,7 @@ class ChartEditorState extends FlxState {
 			return;
 		}
 		var lane = Std.int(Math.max(0, Math.min(7, Math.floor((x - gx) / cw))));
-		if (tool == 0)
+		if (tool == 0 #if !mobile && !FlxG.keys.pressed.SHIFT #end)
 			toggleNoteAt(lane, rawStep);
 		else {
 			var n = noteAtTap(lane, rawStep);
@@ -1843,11 +1875,20 @@ class ChartEditorState extends FlxState {
 			var dir = Paths.modsDir() + mod + "/songs/" + songId + "/";
 			if (!Paths.ensureDir(dir))
 				throw "não consegui criar " + dir;
-			File.saveContent(dir + "chart.json", Json.stringify({song: out}));
+			var file = "chart.json";
+			if (Song.isNew(songId)) {
+				dir += "charts/";
+				if (!Paths.ensureDir(dir))
+					throw "não consegui criar " + dir;
+				file = diff + ".json";
+				Reflect.deleteField(out, "song");
+				File.saveContent(dir + file, Json.stringify(out));
+			} else
+				File.saveContent(dir + file, Json.stringify({song: out}));
 			addToSongList(mod);
 			dirty = false;
 			isNew = false;
-			setStatus("Salvo! " + notes.length + " notas em " + dir + "chart.json");
+			setStatus("Salvo! " + notes.length + " notas em " + dir + file);
 			return true;
 		} catch (e:Dynamic) {
 			setStatus("ERRO ao salvar: " + Std.string(e), true);
@@ -1864,7 +1905,7 @@ class ChartEditorState extends FlxState {
 		if (list == null)
 			list = [];
 		for (e in list)
-			if (e.id == songId)
+			if ((Std.isOfType(e, String) ? e : e.id) == songId)
 				return;
 		list.push({id: songId, name: songName, icon: "face"});
 		var dir = Paths.modsDir() + mod + "/data/";
@@ -1883,6 +1924,7 @@ class ChartEditorState extends FlxState {
 		if (voices != null)
 			voices.stop();
 		PlayState.songId = songId;
+		PlayState.difficulty = diff;
 		TransitionSubState.go(new PlayState());
 	}
 	function leave():Void {
@@ -1896,6 +1938,54 @@ class ChartEditorState extends FlxState {
 			voices.stop();
 		TransitionSubState.go(new ChartPickState());
 	}
+
+	#if !mobile
+	function mouseLane():Int {
+		var x = FlxG.mouse.screenX;
+		var y = FlxG.mouse.screenY;
+		if (x < gx || x >= gx + 8 * cw || y < GY0 || y >= GY0 + GH)
+			return -1;
+		return Std.int(Math.max(0, Math.min(7, Math.floor((x - gx) / cw))));
+	}
+
+	function sustainAtMouse(d:Int):Void {
+		var lane = mouseLane();
+		if (lane < 0)
+			return;
+		var n = noteAtTap(lane, stepOfY(FlxG.mouse.screenY));
+		if (n == null)
+			return;
+		pushUndo();
+		n.sus = Math.max(0, n.sus + d * snapStep());
+		markDirty();
+		setStatus("Sustain: " + (Math.round(n.sus * 100) / 100) + " steps");
+	}
+
+	// botao direito apaga (segurando, apaga varias) e o fantasma mostra onde a nota vai cair
+	function updateMouse():Void {
+		var lane = mouseLane();
+		if (FlxG.mouse.justReleasedRight)
+			erasing = false;
+		if (lane >= 0 && FlxG.mouse.pressedRight && gKind == 0) {
+			var n = noteAtTap(lane, stepOfY(FlxG.mouse.screenY));
+			if (n != null) {
+				if (!erasing)
+					pushUndo();
+				erasing = true;
+				notes.remove(n);
+				sel.remove(n);
+				markDirty();
+			}
+		}
+		var st = lane >= 0 ? snapFloor(stepOfY(FlxG.mouse.screenY)) : -1.0;
+		ghost.visible = lane >= 0 && st >= 0 && gKind == 0 && !playing;
+		if (ghost.visible) {
+			ghost.setGraphicSize(cw - 4, cw - 4);
+			ghost.updateHitbox();
+			ghost.setPosition(gx + lane * cw + 2, yOfStep(st) + 2);
+		}
+	}
+	#end
 
 	function handleKeys():Void {
 		var k = FlxG.keys;
@@ -1917,7 +2007,7 @@ class ChartEditorState extends FlxState {
 		}
 		if (k.justPressed.DELETE)
 			deleteSel();
-		if (k.justPressed.E)
+		if (k.justPressed.N)
 			addEventAt(snapRound(curStep()));
 		if (k.pressed.CONTROL) {
 			if (k.justPressed.Z) {
@@ -1939,7 +2029,13 @@ class ChartEditorState extends FlxState {
 			if (FlxG.keys.anyJustPressed([NUM_KEYS[i]]))
 				placeAtPlayhead(i);
 		#if !mobile
-		if (FlxG.mouse.wheel != 0) {
+		if (k.justPressed.Q)
+			sustainAtMouse(-1);
+		if (k.justPressed.E)
+			sustainAtMouse(1);
+		if (FlxG.mouse.wheel != 0 && k.pressed.CONTROL)
+			changeZoom(FlxG.mouse.wheel > 0 ? 1 : -1);
+		else if (FlxG.mouse.wheel != 0) {
 			if (playing)
 				stopPlay();
 			setTime(msOfStep(curStep() - FlxG.mouse.wheel * snapStep() * 2));
@@ -1956,6 +2052,9 @@ class ChartEditorState extends FlxState {
 		}
 		handleKeys();
 		handlePointer(elapsed);
+		#if !mobile
+		updateMouse();
+		#end
 		if (playing)
 			updatePlayback();
 		else if (!(gKind == 3 && gMode == 1) && Math.abs(scrollVel) > 30) {

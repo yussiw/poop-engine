@@ -244,6 +244,10 @@ class OptionsState extends FlxState {
 			change(1);
 		if (Controls.prev)
 			change(-1);
+		if (Controls.accept) {
+			accept(cur);
+			return;
+		}
 		if (Controls.tap) {
 			for (i in 0...grp.members.length) {
 				var a = grp.members[i];

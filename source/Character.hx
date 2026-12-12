@@ -23,9 +23,9 @@ class Character extends FlxSprite {
                 super(x, y);
                 this.id = id;
                 this.isPlayer = isPlayer;
-                var d:Dynamic = Paths.json('data/characters/$id.json');
+                var d:Dynamic = CharData.load(id);
                 if (d == null)
-                        d = Paths.json('data/characters/bf.json');
+                        d = CharData.load("bf");
                 frames = Paths.sparrow(d.image);
                 antialiasing = Options.antialiasing;
                 if (d.scale != null) {
@@ -40,6 +40,7 @@ class Character extends FlxSprite {
                         idle = d.idle;
                 if (d.singSteps != null)
                         singSteps = d.singSteps;
+                healthColor = isPlayer ? 0xFF66FF33 : 0xFFFF0000;
                 if (d.healthColor != null) {
                         var c:Array<Int> = d.healthColor;
                         healthColor = FlxColor.fromRGB(c[0], c[1], c[2]);

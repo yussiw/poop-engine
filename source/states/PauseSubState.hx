@@ -88,6 +88,10 @@ class PauseSubState extends FlxSubState {
 			changeSel(1);
 		if (Controls.prev)
 			changeSel(-1);
+		if (Controls.accept) {
+			accept();
+			return;
+		}
 		if (Controls.tap) {
 			for (i in 0...items.members.length) {
 				var it = items.members[i];

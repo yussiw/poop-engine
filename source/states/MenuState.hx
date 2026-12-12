@@ -21,7 +21,7 @@ class MenuState extends FlxState {
 		bg.updateHitbox();
 		add(bg);
 
-		var list:Array<Dynamic> = Paths.json("data/songlist.json");
+		var list:Array<Dynamic> = Song.list();
 		for (s in list) {
 			ids.push(s.id);
 			var t = new FlxText(0, FlxG.height / 2, FlxG.width, s.name, 56);
@@ -63,6 +63,10 @@ class MenuState extends FlxState {
 			move(1);
 		if (Controls.prev)
 			move(-1);
+		if (Controls.accept) {
+			accept();
+			return;
+		}
 		if (Controls.tap) {
 			for (i in 0...items.length) {
 				if (Math.abs(Controls.tapY - (items[i].y + 35)) < 45) {

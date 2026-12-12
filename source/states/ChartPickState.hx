@@ -23,7 +23,7 @@ class ChartPickState extends FlxState {
 		bg.color = 0xFF55AA77;
 		bg.antialiasing = Options.antialiasing;
 		add(bg);
-		var list:Array<Dynamic> = Paths.json("data/songlist.json");
+		var list:Array<Dynamic> = Song.list();
 		if (list != null)
 			for (e in list) {
 				ids.push(Std.string(e.id));
@@ -101,6 +101,10 @@ class ChartPickState extends FlxState {
 		if (Controls.swipeRight || Controls.back) {
 			FlxG.sound.play(Paths.sfx("menu/cancel"), 0.6);
 			TransitionSubState.go(new OptionsState());
+			return;
+		}
+		if (Controls.accept) {
+			accept();
 			return;
 		}
 		if (Controls.tap) {

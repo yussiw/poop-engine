@@ -24,7 +24,7 @@ class HScriptPickState extends FlxState {
 		bg.antialiasing = Options.antialiasing;
 		add(bg);
 
-		var list:Array<Dynamic> = Paths.json("data/songlist.json");
+		var list:Array<Dynamic> = Song.list();
 		if (list != null)
 			for (e in list) {
 				ids.push(Std.string(e.id));
@@ -97,6 +97,10 @@ class HScriptPickState extends FlxState {
 			FlxG.sound.play(Paths.sfx("menu/cancel"), 0.6);
 			leaving = true;
 			TransitionSubState.go(new OptionsState());
+			return;
+		}
+		if (Controls.accept) {
+			accept();
 			return;
 		}
 		if (Controls.tap) {

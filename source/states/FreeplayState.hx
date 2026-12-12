@@ -5,12 +5,16 @@ import flixel.FlxSprite;
 import flixel.FlxState;
 import flixel.group.FlxGroup.FlxTypedGroup;
 import flixel.math.FlxMath;
+import flixel.tweens.FlxTween;
 import flixel.text.FlxText;
 import flixel.util.FlxColor;
 class FreeplayState extends FlxState {
 	static var curSelected:Int = 0;
 
 	var songs:Array<Dynamic>;
+	var bg:FlxSprite;
+	var useColors:Bool = false;
+	var colorTween:FlxTween;
 	var grpSongs:FlxTypedGroup<Alphabet>;
 	var icons:Array<HealthIcon> = [];
 	var scoreText:FlxText;
@@ -25,8 +29,11 @@ class FreeplayState extends FlxState {
 		if (FlxG.sound.music == null || !FlxG.sound.music.playing)
 			FlxG.sound.playMusic(Paths.music("freakyMenu"), 0.7);
 
-		songs = Paths.json("data/songlist.json");
-		var bg = new FlxSprite(0, 0, Paths.image("menus/menuBGBlue"));
+		songs = Song.list();
+		for (s in songs)
+			if (s.color != null)
+				useColors = true;
+		bg = new FlxSprite(0, 0, Paths.image(useColors ? "menus/menuDesat" : "menus/menuBGBlue"));
 		bg.antialiasing = Options.antialiasing;
 		add(bg);
 
@@ -59,7 +66,13 @@ class FreeplayState extends FlxState {
 		if (c != 0)
 			FlxG.sound.play(Paths.sfx("menu/scroll"), 0.4);
 		curSelected = (curSelected + c + songs.length) % songs.length;
-		intendedScore = Highscore.get(songs[curSelected].id);
+		refreshDiff(0);
+		if (useColors) {
+			var target:Int = songs[curSelected].color != null ? songs[curSelected].color : 0xFF4965FF;
+			if (colorTween != null)
+				colorTween.cancel();
+			colorTween = FlxTween.color(bg, 0.4, bg.color, target);
+		}
 		var n = 0;
 		for (item in grpSongs.members) {
 			item.targetY = n - curSelected;
@@ -68,6 +81,17 @@ class FreeplayState extends FlxState {
 		}
 		for (i in 0...icons.length)
 			icons[i].alpha = i == curSelected ? 1 : 0.6;
+	}
+	function refreshDiff(c:Int):Void {
+		var id:String = songs[curSelected].id;
+		var diffs = Song.difficulties(id);
+		var i = diffs.indexOf(PlayState.difficulty);
+		if (i < 0)
+			i = Std.int(Math.max(0, diffs.indexOf("normal")));
+		i = (i + c + diffs.length) % diffs.length;
+		PlayState.difficulty = diffs[i];
+		diffText.text = diffs.length > 1 ? "< " + diffs[i].toUpperCase() : diffs[i].toUpperCase();
+		intendedScore = Highscore.get(Song.scoreId(id, diffs[i]));
 	}
 	function accept():Void {
 		if (leaving)
@@ -102,6 +126,14 @@ class FreeplayState extends FlxState {
 		if (Controls.swipeRight || Controls.back) {
 			FlxG.sound.play(Paths.sfx("menu/cancel"), 0.6);
 			TransitionSubState.go(new MainMenuState());
+			return;
+		}
+		if (Controls.swipeLeft || (Controls.tap && Controls.tapY < 66 && Controls.tapX >= scoreText.x - 6)) {
+			refreshDiff(1);
+			return;
+		}
+		if (Controls.accept) {
+			accept();
 			return;
 		}
 		if (Controls.tap) {

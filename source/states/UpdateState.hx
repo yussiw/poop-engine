@@ -79,12 +79,12 @@ class UpdateState extends FlxState {
 			case NeedPermission:
 				txt.text = Lang.get("upd.dl.permission");
 				target = 1;
-				if (Controls.tap)
+				if (Controls.tap || Controls.accept)
 					Updater.install();
 			case Failed(msg):
 				txt.text = failText(msg) + "\n" + Lang.get("upd.dl.back");
 				target = 0;
-				if (Controls.tap)
+				if (Controls.tap || Controls.accept)
 					leave();
 		}
 

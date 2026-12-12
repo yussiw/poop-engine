@@ -134,6 +134,10 @@ class ModSelectState extends FlxState {
 		}
 		if (Controls.tap && Controls.tapX > INFO_X - 10 && Controls.tapY < infoBg.y + infoBg.scale.y * 4)
 			return;
+		if (Controls.accept) {
+			accept();
+			return;
+		}
 		if (Controls.tap) {
 			for (i in 0...grp.members.length) {
 				var it = grp.members[i];

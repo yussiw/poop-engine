@@ -20,6 +20,7 @@ class Controls {
 	public static var swipeRight:Bool = false;
 	public static var swipeLeft:Bool = false;
 	public static var back:Bool = false;
+	public static var accept:Bool = false;
 	static var starts:Map<Int, {x:Float, y:Float}> = new Map();
 	static var neutralCam:FlxCamera;
 	static var tmp:FlxPoint = FlxPoint.get();
@@ -31,7 +32,7 @@ class Controls {
 	static var now:Array<Bool> = [false, false, false, false];
 
 	public static function update():Void {
-		tap = next = prev = swipeRight = swipeLeft = back = false;
+		tap = next = prev = swipeRight = swipeLeft = back = accept = false;
 		for (i in 0...4)
 			now[i] = false;
 		for (t in FlxG.touches.list) {
@@ -53,11 +54,8 @@ class Controls {
 		if (j.UP) prev = true;
 		if (j.LEFT) swipeLeft = true;
 		if (j.RIGHT) swipeRight = true;
-		if (j.ENTER || j.SPACE) {
-			tap = true;
-			tapX = FlxG.width / 2;
-			tapY = FlxG.height / 2;
-		}
+		if (j.ENTER || j.SPACE)
+			accept = true;
 
 		#if FLX_GAMEPAD
 		var gp = FlxG.gamepads.lastActive;
@@ -70,11 +68,8 @@ class Controls {
 			if (gp.justPressed.DPAD_UP) prev = true;
 			if (gp.justPressed.DPAD_LEFT) swipeLeft = true;
 			if (gp.justPressed.DPAD_RIGHT) swipeRight = true;
-			if (gp.justPressed.A || gp.justPressed.START) {
-				tap = true;
-				tapX = FlxG.width / 2;
-				tapY = FlxG.height / 2;
-			}
+			if (gp.justPressed.A || gp.justPressed.START)
+				accept = true;
 			if (gp.justPressed.B) back = true;
 		}
 		#end

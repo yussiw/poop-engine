@@ -20,6 +20,7 @@ typedef NoteData = {t:Float, d:Int, sus:Float, p:Bool, ch:Int};
 @:keep
 class PlayState extends FlxState {
 	public static var songId:String = "demo";
+	public static var difficulty:String = "normal";
 	public static var instance:PlayState;
 
 	public var camHUD:FlxCamera;
@@ -81,8 +82,10 @@ class PlayState extends FlxState {
 		downscroll = Options.downscroll;
 		if (FlxG.sound.music != null)
 			FlxG.sound.music.stop();
-		var chartFile:Dynamic = Paths.json('songs/$songId/chart.json');
-		chart = (chartFile.song != null && !Std.isOfType(chartFile.song, String)) ? chartFile.song : chartFile;
+		var diffs = Song.difficulties(songId);
+		if (diffs.indexOf(difficulty) < 0)
+			difficulty = diffs.indexOf("normal") >= 0 ? "normal" : diffs[0];
+		chart = Song.chart(songId, difficulty);
 		songName = Std.string(chart.song);
 		speed = chart.speed != null ? chart.speed : 2;
 		pxMs = 0.45 * speed;
@@ -146,12 +149,12 @@ class PlayState extends FlxState {
 		FlxG.camera.follow(camFollow, LOCKON, 0.04);
 		moveCam(true);
 		FlxG.camera.focusOn(camFollow.getPosition());
-		var instSnd = Paths.audio('songs/$songId/Inst.ogg');
+		var instSnd = Paths.audio(Song.audioPath(songId, "Inst"));
 		if (instSnd == null)
 			instSnd = Paths.music("freakyMenu");
 		inst = FlxG.sound.load(instSnd);
 		inst.onComplete = endSong;
-		var voiceSnd = Paths.audio('songs/$songId/Voices.ogg');
+		var voiceSnd = Paths.audio(Song.audioPath(songId, "Voices"));
 		if (voiceSnd != null)
 			voices = FlxG.sound.load(voiceSnd);
 		if (Controls.showHitbox) {
@@ -202,7 +205,7 @@ class PlayState extends FlxState {
 		hbBG.cameras = [camHUD];
 		add(hbBG);
 		healthBar = new FlxBar(hbBG.x + 4, hbBG.y + 4, FlxBarFillDirection.RIGHT_TO_LEFT, Std.int(hbBG.width - 8), Std.int(hbBG.height - 8), this, "health", 0, 2);
-		healthBar.createFilledBar(0xFFFF0000, 0xFF66FF33);
+		healthBar.createFilledBar(dad.healthColor, bf.healthColor);
 		healthBar.cameras = [camHUD];
 		add(healthBar);
 		iconP1 = new HealthIcon(bf.icon, true);
@@ -217,7 +220,7 @@ class PlayState extends FlxState {
 		scoreTxt.cameras = [camHUD];
 		add(scoreTxt);
 		updateScore();
-		var wmark = watermark = new FlxText(4, hbBG.y + 50, 0, songName + " - NORMAL | Poop Engine", 16);
+		var wmark = watermark = new FlxText(4, hbBG.y + 50, 0, songName + " - " + difficulty.toUpperCase() + " | Poop Engine", 16);
 		wmark.setFormat(Paths.font("vcr.ttf"), 16, FlxColor.WHITE, FlxTextAlign.LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 		wmark.borderSize = 1.25;
 		wmark.cameras = [camHUD];
@@ -301,6 +304,8 @@ class PlayState extends FlxState {
 				iconP1 = ni;
 			else
 				iconP2 = ni;
+			healthBar.createFilledBar(dad.healthColor, bf.healthColor);
+			healthBar.updateBar();
 		}
 	}
 
@@ -377,7 +382,7 @@ class PlayState extends FlxState {
 	function endSong():Void {
 		if (callScript("onSongEnd"))
 			return;
-		Highscore.save(songId, score);
+		Highscore.save(Song.scoreId(songId, difficulty), score);
 		TransitionSubState.go(new FreeplayState());
 	}
 
