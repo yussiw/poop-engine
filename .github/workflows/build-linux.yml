@@ -42,10 +42,13 @@ jobs:
           tar -czf PoopEngine-linux-x86_64.tar.gz \
             -C export/release/linux/bin .
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: linux-x86_64
-          path: PoopEngine-linux-x86_64.tar.gz
+      - name: Publicar nightly x86_64
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          SHORT=${GITHUB_SHA::7}
+          gh release delete nightly-linux --cleanup-tag --yes || true
+          gh release create nightly-linux PoopEngine-linux-x86_64.tar.gz --target "$GITHUB_SHA" --title "Linux $SHORT" --notes "$(git log -1 --pretty=%s)" --prerelease
 
   linux-arm64:
     name: Build Linux ARM64
@@ -135,41 +138,19 @@ jobs:
           tar -czf PoopEngine-linux-arm64.tar.gz \
             -C export/release/linux/bin .
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: linux-arm64
-          path: PoopEngine-linux-arm64.tar.gz
-
   release:
     name: Publicar release
     needs:
       - linux-x86_64
-      - linux-arm64
 
     if: github.ref_name == github.event.repository.default_branch
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04-arm
+    container: debian:trixie
 
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/download-artifact@v4
-        with:
-          path: dist
-          pattern: linux-*
-          merge-multiple: true
-
-      - name: Publicar nightly
+      - name: Publicar ARM64 na release existente
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           SHORT=${GITHUB_SHA::7}
-
-          gh release delete nightly-linux --cleanup-tag --yes || true
-
-          gh release create nightly-linux \
-            dist/PoopEngine-linux-x86_64.tar.gz \
-            dist/PoopEngine-linux-arm64.tar.gz \
-            --target "$GITHUB_SHA" \
-            --title "Linux $SHORT" \
-            --notes "$(git log -1 --pretty=%s)" \
-            --prerelease
+          gh release upload nightly-linux PoopEngine-linux-arm64.tar.gz --clobber
