@@ -181,7 +181,7 @@ class CrashHandler {
 			text.multiline = true;
 			text.wordWrap = true;
 			text.selectable = true;
-			text.defaultTextFormat = new TextFormat("_typewriter", Math.max(12, Math.min(18, width / 65)), 0xF2F2F2);
+			text.defaultTextFormat = new TextFormat("_typewriter", Std.int(Math.max(12, Math.min(18, width / 65))), 0xF2F2F2);
 			text.text = "POOP ENGINE - FATAL ERROR\n\nO jogo encontrou um erro e nao pode continuar normalmente.\nRelatorio: " + (path == "" ? "nao foi possivel salvar" : path) + "\n\n" + report;
 			overlay.addChild(text);
 			root.addChild(overlay);
