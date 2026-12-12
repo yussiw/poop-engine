@@ -22,6 +22,7 @@ class Paths {
 	static var activeMod:String = "";
 	static var frameCache:Map<String, FlxAtlasFrames> = new Map();
 
+	static var soundCache:Map<String, Sound> = new Map();
 	static var animCache:Map<String, Array<Int>> = new Map();
 	static var infoCache:Map<String, ModInfo> = new Map();
 
@@ -286,6 +287,7 @@ class Paths {
 			return;
 		purgePending = false;
 		frameCache.clear();
+		soundCache.clear();
 		animCache.clear();
 		Shaders.clear();
 		Alphabet.resetCache();
@@ -435,8 +437,19 @@ class Paths {
 		return Assets.exists(asset(id)) ? Assets.getSound(asset(id)) : null;
 	}
 
-	public static inline function sfx(name:String):Sound
-		return audio("sounds/" + name + ".ogg");
+	// Efeitos curtos ficam na memoria: nao decodifica do disco a cada uso.
+	public static function sfx(name:String):Sound {
+		var key = activeMod + "|" + name;
+		var s = soundCache.get(key);
+		if (s == null) {
+			s = audio("sounds/" + name + ".ogg");
+			if (s != null) {
+				soundCache.set(key, s);
+				hookSwitch();
+			}
+		}
+		return s;
+	}
 	public static inline function music(name:String):Sound
 		return audio("music/" + name + ".ogg");
 

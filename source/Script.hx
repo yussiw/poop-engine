@@ -73,7 +73,7 @@ class Script {
 		errors.push(m);
 		if (errors.length > 50)
 			errors.shift();
-		CrashHandler.record("ERRO DE SCRIPT", m, name, haxe.CallStack.exceptionStack(), true);
+		CrashHandler.record("ERRO DE SCRIPT", m, name, haxe.CallStack.exceptionStack(), false);
 		trace(m);
 	}
 

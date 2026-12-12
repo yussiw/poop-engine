@@ -50,6 +50,7 @@ class PlayState extends FlxState {
 
 	var unspawnIdx:Int = 0;
 
+	var popups:FlxTypedGroup<FlxSprite>;
 	var killList:Array<Note> = [];
 	var hitbox:Array<FlxSprite> = [];
 	var camTop:FlxCamera;
@@ -227,6 +228,42 @@ class PlayState extends FlxState {
 		add(wmark);
 
 		callScript("onCreatePost");
+
+		preload();
+		popups = new FlxTypedGroup<FlxSprite>();
+		popups.cameras = [camHUD];
+		add(popups);
+	}
+
+	// Carrega antes da musica o que antes travava no primeiro uso.
+	function preload():Void {
+		for (k in ["sick", "good", "bad", "shit", "ready", "set", "go"])
+			Paths.image(k == "ready" || k == "set" || k == "go" ? 'game/$k' : 'game/score/$k');
+		for (i in 0...10)
+			Paths.image('game/score/num$i');
+		for (k in ["intro3", "intro2", "intro1", "introGo", "missnote1", "missnote2", "missnote3"])
+			Paths.sfx(k);
+		if (Options.splashes && !Options.lowQuality)
+			Paths.sparrow("game/splashes/" + NoteSplash.skin);
+	}
+
+	// Reaproveita sprites de popup em vez de criar e destruir a cada acerto.
+	function popupSprite(key:String):FlxSprite {
+		var p = popups.getFirstDead();
+		if (p == null)
+			p = new FlxSprite();
+		else
+			popups.remove(p, true);
+		popups.add(p);
+		p.reset(0, 0);
+		p.loadGraphic(Paths.image(key));
+		p.scale.set(1, 1);
+		p.updateHitbox();
+		p.acceleration.set();
+		p.alpha = 1;
+		p.antialiasing = Options.antialiasing;
+		p.screenCenter();
+		return p;
 	}
 
 	function loadScripts():Void {
@@ -464,8 +501,10 @@ class PlayState extends FlxState {
 		handleInput();
 		updateNotes(elapsed);
 		updateHud(elapsed);
-		callScript("onUpdate", [elapsed]);
-		callScript("onUpdatePost", [elapsed]);
+		if (scripts.length > 0) {
+			callScript("onUpdate", [elapsed]);
+			callScript("onUpdatePost", [elapsed]);
+		}
 
 		if (health <= 0 && !dead) {
 			dead = true;
@@ -746,8 +785,7 @@ class PlayState extends FlxState {
 			return;
 		var coolX = FlxG.width * 0.55 - 125;
 		var parts:Array<FlxSprite> = [];
-		var rating = new FlxSprite(0, 0, Paths.image('game/score/$r'));
-		rating.screenCenter();
+		var rating = popupSprite('game/score/$r');
 		rating.x = coolX - 40;
 		rating.y -= 60;
 		rating.acceleration.y = 550;
@@ -755,20 +793,17 @@ class PlayState extends FlxState {
 		rating.velocity.x -= FlxG.random.int(0, 10);
 		rating.setGraphicSize(Std.int(rating.width * 0.7));
 		rating.updateHitbox();
-		rating.antialiasing = Options.antialiasing;
 		parts.push(rating);
 		if (combo >= 10) {
 			var cs = Std.string(combo);
 			while (cs.length < 3)
 				cs = "0" + cs;
 			for (i in 0...cs.length) {
-				var num = new FlxSprite(0, 0, Paths.image('game/score/num' + cs.charAt(i)));
-				num.screenCenter();
+				var num = popupSprite('game/score/num' + cs.charAt(i));
 				num.x = coolX + 43 * i - 90;
 				num.y += 80;
 				num.setGraphicSize(Std.int(num.width * 0.5));
 				num.updateHitbox();
-				num.antialiasing = Options.antialiasing;
 				num.acceleration.y = FlxG.random.int(200, 300);
 				num.velocity.y -= FlxG.random.int(140, 160);
 				num.velocity.x = FlxG.random.float(-5, 5);
@@ -776,14 +811,9 @@ class PlayState extends FlxState {
 			}
 		}
 		for (p in parts) {
-			p.cameras = [camHUD];
-			add(p);
 			FlxTween.tween(p, {alpha: 0}, 0.2, {
 				startDelay: Conductor.crochet * 0.002,
-				onComplete: function(_) {
-					remove(p);
-					p.destroy();
-				}
+				onComplete: function(_) p.kill()
 			});
 		}
 	}

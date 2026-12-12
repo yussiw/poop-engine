@@ -13,7 +13,10 @@ import sys.FileSystem;
 class CrashHandler {
 	static var initialized:Bool = false;
 	static var showing:Bool = false;
-	static var lastReportPath:String = "";
+	static var recording:Bool = false;
+	static var seen:Map<String, String> = new Map();
+	static var notice:TextField;
+	static var noticeId:Int = 0;
 
 	public static function init():Void {
 		if (initialized)
@@ -36,7 +39,25 @@ class CrashHandler {
 	}
 
 	public static function record(kind:String, error:Dynamic, ?script:String, ?stack:Array<haxe.CallStack.StackItem>, fatal:Bool = true):String {
+		if (recording)
+			return "";
+		recording = true;
+		var path = "";
+		try {
+			path = write(kind, error, script, stack, fatal);
+		} catch (e:Dynamic) {
+			trace("[CrashHandler] Falha ao registrar: " + Std.string(e));
+		}
+		recording = false;
+		return path;
+	}
+
+	static function write(kind:String, error:Dynamic, script:String, stack:Array<haxe.CallStack.StackItem>, fatal:Bool):String {
 		var message = Std.string(error);
+		var key = kind + "|" + script + "|" + message;
+		// Um erro em onUpdate se repete a cada frame: grava so uma vez.
+		if (!fatal && seen.exists(key))
+			return seen.get(key);
 		var line = findLine(error);
 		var explanation = explain(message);
 		var report = "POOP ENGINE - CRASH REPORT\n";
@@ -57,7 +78,7 @@ class CrashHandler {
 		#else
 		var path = "";
 		#end
-		lastReportPath = path;
+		seen.set(key, path);
 		if (path != "")
 			trace("[CrashHandler] Relatorio salvo em: " + path);
 		else
@@ -65,6 +86,8 @@ class CrashHandler {
 
 		if (fatal)
 			showError(report, path);
+		else
+			showNotice((script == null ? kind : script) + ": " + message);
 		return path;
 	}
 
@@ -110,6 +133,13 @@ class CrashHandler {
 				dirs.push(haxe.io.Path.addTrailingSlash(root) + "crashs/");
 			}
 		} catch (e:Dynamic) {}
+		#if android
+		// Pasta do proprio app: nao precisa de permissao, mesmo antes do Paths.init.
+		dirs.push("/storage/emulated/0/Android/data/com.poopengine.game/files/crashs/");
+		try {
+			dirs.push(haxe.io.Path.addTrailingSlash(lime.system.System.applicationStorageDirectory) + "crashs/");
+		} catch (e:Dynamic) {}
+		#end
 		#if !android
 		try {
 			dirs.push(haxe.io.Path.addTrailingSlash(Sys.getCwd()) + ".PoopEngine/crashs/");
@@ -128,7 +158,9 @@ class CrashHandler {
 				} while (FileSystem.exists(path));
 				File.saveContent(path, report);
 				return path;
-			} catch (e:Dynamic) {}
+			} catch (e:Dynamic) {
+				trace("[CrashHandler] Falhou em " + dir + ": " + Std.string(e));
+			}
 		}
 		return "";
 	}
@@ -181,10 +213,50 @@ class CrashHandler {
 		#end
 	}
 
+	// Aviso pequeno que some sozinho: erro de script nao derruba o jogo.
+	static function showNotice(message:String):Void {
+		try {
+			if (Lib.current == null || Lib.current.stage == null)
+				return;
+			if (notice == null) {
+				notice = new TextField();
+				notice.defaultTextFormat = new TextFormat("_typewriter", 16, 0xFFFFFF);
+				notice.background = true;
+				notice.backgroundColor = 0x8B0000;
+				notice.selectable = false;
+				notice.mouseEnabled = false;
+				notice.wordWrap = true;
+				notice.multiline = true;
+				notice.x = 8;
+				notice.y = 30;
+				notice.height = 64;
+			}
+			notice.width = Math.max(100, Lib.current.stage.stageWidth - 16);
+			notice.text = message;
+			Lib.current.addChild(notice);
+			var id = ++noticeId;
+			haxe.Timer.delay(function() {
+				if (id == noticeId && notice.parent != null)
+					notice.parent.removeChild(notice);
+			}, 5000);
+		} catch (e:Dynamic) {}
+	}
+
+	// Para o jogo, senao ele continua rodando (e errando) atras da tela.
+	static function freezeGame():Void {
+		try {
+			if (flixel.FlxG.game == null)
+				return;
+			@:privateAccess flixel.FlxG.game.removeEventListener(openfl.events.Event.ENTER_FRAME, flixel.FlxG.game.onEnterFrame);
+			flixel.FlxG.sound.pause();
+		} catch (e:Dynamic) {}
+	}
+
 	static function showError(report:String, path:String):Void {
 		if (showing)
 			return;
 		showing = true;
+		freezeGame();
 		try {
 			var root = Lib.current;
 			if (root == null)
@@ -201,13 +273,28 @@ class CrashHandler {
 			text.x = 24;
 			text.y = 24;
 			text.width = Math.max(100, width - 48);
-			text.height = Math.max(100, height - 48);
+			text.height = Math.max(100, height - 120);
 			text.multiline = true;
 			text.wordWrap = true;
 			text.selectable = true;
 			text.defaultTextFormat = new TextFormat("_typewriter", Std.int(Math.max(12, Math.min(18, width / 65))), 0xF2F2F2);
 			text.text = "POOP ENGINE - FATAL ERROR\n\nO jogo encontrou um erro e nao pode continuar normalmente.\nRelatorio: " + (path == "" ? "nao foi possivel salvar" : path) + "\n\n" + report;
 			overlay.addChild(text);
+
+			#if sys
+			var close = new TextField();
+			close.defaultTextFormat = new TextFormat("_typewriter", 28, 0xFFFFFF);
+			close.background = true;
+			close.backgroundColor = 0x8B0000;
+			close.selectable = false;
+			close.text = " FECHAR JOGO ";
+			close.width = 240;
+			close.height = 48;
+			close.x = width - 264;
+			close.y = height - 72;
+			close.addEventListener(openfl.events.MouseEvent.CLICK, function(_) Sys.exit(1));
+			overlay.addChild(close);
+			#end
 			root.addChild(overlay);
 		} catch (e:Dynamic) {
 			trace("[CrashHandler] Falha ao mostrar a tela de erro: " + Std.string(e));
