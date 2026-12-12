@@ -170,7 +170,7 @@ class Script {
 		v.set("insert", function(i:Int, obj:Dynamic) o.insert(i, obj));
 		v.set("addHUD", function(obj:Dynamic) {
 			if (Reflect.field(o, "camHUD") != null)
-				obj.cameras = [Reflect.field(o, "camHUD")];
+				Reflect.setProperty(obj, "cameras", [Reflect.field(o, "camHUD")]);
 			o.add(obj);
 		});
 		v.set("createSprite", function(x:Float, y:Float, img:String):FlxSprite {
