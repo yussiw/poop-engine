@@ -767,7 +767,7 @@ class ChartEditorState extends FlxState {
 			var ti = i;
 			toolBtns.push(mk(LX + i * (third + 8), 264, third, 36, tn[i], function() setTool(ti), 3));
 		}
-		#endif
+		#end
 		label(LX, 316, LW, 11, C_MUTED, FlxTextAlign.LEFT).text = "GRADE";
 		mk(LX, 334, 48, 36, "‹", function() changeQuant(-1));
 		snapBtn = mk(LX + 56, 334, LW - 112, 36, "", function() changeQuant(1));
