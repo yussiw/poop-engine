@@ -749,17 +749,6 @@ class PlayState extends FlxState {
 		rating.antialiasing = Options.antialiasing;
 		parts.push(rating);
 		if (combo >= 10) {
-			var comboSpr = new FlxSprite(0, 0, Paths.image("game/score/combo"));
-			comboSpr.screenCenter();
-			comboSpr.x = coolX;
-			comboSpr.y += 20;
-			comboSpr.acceleration.y = 600;
-			comboSpr.velocity.y -= 150;
-			comboSpr.velocity.x += FlxG.random.int(1, 10);
-			comboSpr.setGraphicSize(Std.int(comboSpr.width * 0.7));
-			comboSpr.updateHitbox();
-			comboSpr.antialiasing = Options.antialiasing;
-			parts.push(comboSpr);
 			var cs = Std.string(combo);
 			while (cs.length < 3)
 				cs = "0" + cs;
