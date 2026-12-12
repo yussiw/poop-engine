@@ -35,6 +35,10 @@ jobs:
           haxelib install flixel 5.6.1 --quiet
           haxelib install flixel-addons 3.2.2 --quiet
           haxelib install hscript 2.5.0 --quiet
+          haxelib install thx.semver --quiet
+          haxelib install jsonpath --quiet
+          haxelib install jsonpatch --quiet
+          haxelib git polymod https://github.com/FunkinCrew/polymod.git acfdc2e26722f20339a2bc0cc8cd7dd5fe0c6b5e
           haxelib install hxcpp --quiet
 
       - name: Compilar
@@ -101,6 +105,10 @@ jobs:
           haxelib install flixel 5.6.1 --quiet
           haxelib install flixel-addons 3.2.2 --quiet
           haxelib install hscript 2.5.0 --quiet
+          haxelib install thx.semver --quiet
+          haxelib install jsonpath --quiet
+          haxelib install jsonpatch --quiet
+          haxelib git polymod https://github.com/FunkinCrew/polymod.git acfdc2e26722f20339a2bc0cc8cd7dd5fe0c6b5e
           haxelib install hxcpp --quiet
           haxelib install format --quiet
           haxelib install hxp --quiet
