@@ -44,6 +44,7 @@ jobs:
           haxelib install flixel 5.6.1 --quiet
           haxelib install flixel-addons 3.2.2 --quiet
           haxelib install hscript 2.5.0 --quiet
+          haxelib git polymod https://github.com/FunkinCrew/polymod.git acfdc2e26722f20339a2bc0cc8cd7dd5fe0c6b5e --quiet
           haxelib install extension-androidtools --quiet
           haxelib run lime setup -y
 
