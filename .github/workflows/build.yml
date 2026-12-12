@@ -79,11 +79,6 @@ jobs:
       - name: Compilar
         run: haxelib run lime build android -final ${{ matrix.flags }}
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ${{ matrix.variant == 'tv' && 'PoopEngine-apk-tv' || 'PoopEngine-apk' }}
-          path: export/release/android/bin/app/build/outputs/apk/**/*.apk
-
       - name: Publicar release (nightly) pra atualizacao dentro do jogo
         if: matrix.variant == 'normal' && github.ref_name == github.event.repository.default_branch
         env:
@@ -94,3 +89,14 @@ jobs:
           cp "$APK" "PoopEngine-$SHORT.apk"
           gh release delete nightly --cleanup-tag --yes || true
           gh release create nightly "PoopEngine-$SHORT.apk" --target "$GITHUB_SHA" --title "Poop Engine $SHORT" --notes "$(git log -1 --pretty=%s)" --prerelease
+
+      - name: Publicar release TV
+        if: matrix.variant == 'tv' && github.ref_name == github.event.repository.default_branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          SHORT=${GITHUB_SHA::7}
+          APK=$(find export/release/android/bin/app/build/outputs/apk -name '*.apk' | head -n1)
+          cp "$APK" "PoopEngine-tv-$SHORT.apk"
+          gh release delete nightly-tv --cleanup-tag --yes || true
+          gh release create nightly-tv "PoopEngine-tv-$SHORT.apk" --target "$GITHUB_SHA" --title "Poop Engine TV $SHORT" --notes "$(git log -1 --pretty=%s)" --prerelease
