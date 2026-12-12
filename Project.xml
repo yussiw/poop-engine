@@ -37,6 +37,8 @@
 	<haxelib name="flixel-addons" />
 	<haxelib name="hscript" />
 	<haxelib name="polymod" />
+	<haxelib name="hxluajit" if="cpp" />
+	<haxedef name="LUA_ALLOWED" if="cpp" />
 	<haxelib name="extension-androidtools" if="android" />
 
 	<haxeflag name="-dce" value="no" />

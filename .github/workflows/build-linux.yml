@@ -33,6 +33,7 @@ jobs:
           haxelib install openfl 9.3.3 --quiet
           haxelib install flixel 5.6.1 --quiet
           haxelib install flixel-addons 3.2.2 --quiet
+          haxelib git hxluajit https://github.com/MAJigsaw77/hxluajit.git b74f771249e54a460b0bd49588da13468d2ec6e0
           haxelib install hscript 2.5.0 --quiet
           haxelib git thx.core https://github.com/fponticelli/thx.core.git 2bf2b992e06159510f595554e6b952e47922f128
           haxelib git thx.semver https://github.com/fponticelli/thx.semver.git bdb191fe7cf745c02a980749906dbf22719e200b
@@ -40,6 +41,13 @@ jobs:
           haxelib install jsonpatch --quiet
           haxelib git polymod https://github.com/FunkinCrew/polymod.git acfdc2e26722f20339a2bc0cc8cd7dd5fe0c6b5e
           haxelib install hxcpp --quiet
+
+      # A lib pronta do hxluajit pede uma glibc mais nova que a do Ubuntu 22.04
+      - name: Recompilar LuaJIT
+        run: |
+          git clone --depth 1 -b v2.1 https://github.com/LuaJIT/LuaJIT.git /tmp/LuaJIT
+          make -C /tmp/LuaJIT -j$(nproc)
+          cp /tmp/LuaJIT/src/libluajit.a "$(haxelib libpath hxluajit)/project/luajit/lib/Linux/libluajit.a"
 
       - name: Compilar
         run: haxelib run lime build linux -final
@@ -56,105 +64,3 @@ jobs:
           SHORT=${GITHUB_SHA::7}
           gh release delete nightly-linux --cleanup-tag --yes || true
           gh release create nightly-linux PoopEngine-linux-x86_64.tar.gz --target "$GITHUB_SHA" --title "Linux $SHORT" --notes "$(git log -1 --pretty=%s)" --prerelease
-
-  linux-arm64:
-    name: Build Linux ARM64
-    needs: linux-x86_64
-    runs-on: ubuntu-24.04-arm
-    container: debian:trixie
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Instalar ferramentas e dependencias
-        run: |
-          apt-get update
-          apt-get install -y \
-            haxe \
-            neko \
-            g++ \
-            make \
-            git \
-            ca-certificates \
-            libgl1-mesa-dev \
-            libglu1-mesa-dev \
-            libasound2-dev \
-            libx11-dev \
-            libxext-dev \
-            libxi-dev \
-            libxrandr-dev \
-            libxinerama-dev \
-            libpulse-dev \
-            libdbus-1-dev \
-            libudev-dev \
-            libopenal-dev \
-            binutils \
-            file \
-            gh
-
-      - name: Verificar Haxe
-        run: |
-          haxe -version
-          haxelib version
-          test "$(haxe -version)" = "4.3.6"
-
-      - name: Instalar libs
-        run: |
-          haxelib setup ~/haxelib
-          haxelib install openfl 9.3.3 --quiet
-          haxelib install flixel 5.6.1 --quiet
-          haxelib install flixel-addons 3.2.2 --quiet
-          haxelib install hscript 2.5.0 --quiet
-          haxelib git thx.core https://github.com/fponticelli/thx.core.git 2bf2b992e06159510f595554e6b952e47922f128
-          haxelib git thx.semver https://github.com/fponticelli/thx.semver.git bdb191fe7cf745c02a980749906dbf22719e200b
-          haxelib install jsonpath --quiet
-          haxelib install jsonpatch --quiet
-          haxelib git polymod https://github.com/FunkinCrew/polymod.git acfdc2e26722f20339a2bc0cc8cd7dd5fe0c6b5e
-          haxelib install hxcpp --quiet
-          haxelib install format --quiet
-          haxelib install hxp --quiet
-          haxelib install crossbyte --quiet
-
-      # Lime direto do git, porque o pacote do haxelib nao traz
-      # o codigo nativo nem o lime.ndll para ARM64
-      - name: Instalar Lime do git
-        run: |
-          haxelib git lime https://github.com/openfl/lime
-          cd "$(haxelib libpath lime)"
-          git submodule update --init --recursive
-
-      - name: Compilar lime nativo ARM64
-        run: |
-          haxelib run lime rebuild linux -arm64 -release
-
-      - name: Verificar arquitetura
-        run: |
-          uname -m
-          g++ -dumpmachine
-
-      - name: Compilar ARM64
-        run: |
-          haxelib run lime build linux -arm64 -final
-
-      - name: Verificar binarios ARM64
-        run: |
-          file export/release/linux/bin/PoopEngine
-          file export/release/linux/bin/lime.ndll
-
-          readelf -h export/release/linux/bin/PoopEngine
-          readelf -h export/release/linux/bin/lime.ndll
-
-          readelf -h export/release/linux/bin/PoopEngine | grep -q "AArch64"
-          readelf -h export/release/linux/bin/lime.ndll | grep -q "AArch64"
-
-      - name: Empacotar
-        run: |
-          tar -czf PoopEngine-linux-arm64.tar.gz \
-            -C export/release/linux/bin .
-
-      - name: Publicar ARM64 na release existente
-        if: github.ref_name == github.event.repository.default_branch
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release upload nightly-linux PoopEngine-linux-arm64.tar.gz --clobber

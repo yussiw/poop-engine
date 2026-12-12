@@ -25,6 +25,7 @@ jobs:
           haxelib install openfl 9.3.3 --quiet
           haxelib install flixel 5.6.1 --quiet
           haxelib install flixel-addons 3.2.2 --quiet
+          haxelib git hxluajit https://github.com/MAJigsaw77/hxluajit.git b74f771249e54a460b0bd49588da13468d2ec6e0
           haxelib install hscript 2.5.0 --quiet
           haxelib git thx.core https://github.com/fponticelli/thx.core.git 2bf2b992e06159510f595554e6b952e47922f128
           haxelib git thx.semver https://github.com/fponticelli/thx.semver.git bdb191fe7cf745c02a980749906dbf22719e200b

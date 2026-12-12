@@ -278,6 +278,16 @@ class PlayState extends FlxState {
 			if (code != null)
 				scripts.push(new Script(code, p, this));
 		}
+		#if LUA_ALLOWED
+		var luaPaths:Array<String> = ["scripts/global.lua"].concat(Paths.list("scripts/global", "lua"));
+		luaPaths = luaPaths.concat(["data/hud.lua", 'stages/$stageName.lua', 'songs/$songId/script.lua', 'songs/$songId/modchart.lua']);
+		luaPaths = luaPaths.concat(Paths.list('songs/$songId/scripts', "lua"));
+		for (p in luaPaths) {
+			var code = Paths.getText(p);
+			if (code != null)
+				scripts.push(new LuaScript(code, p, this));
+		}
+		#end
 	}
 	public function callScript(fn:String, ?args:Array<Dynamic>):Bool
 		return Script.callAll(scripts, fn, args);
@@ -849,6 +859,11 @@ class PlayState extends FlxState {
 
 	override function destroy():Void {
 		callScript("onDestroy");
+		#if LUA_ALLOWED
+		for (s in scripts)
+			if (Std.isOfType(s, LuaScript))
+				(cast s : LuaScript).close();
+		#end
 		instance = null;
 		super.destroy();
 	}
