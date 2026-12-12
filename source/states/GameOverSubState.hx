@@ -14,7 +14,7 @@ class GameOverSubState extends FlxSubState {
 	public function new(x:Float, y:Float, camFollow:FlxObject) {
 		super();
 		this.camFollow = camFollow;
-		dead = new Character(x, y, "bf-dead", true);
+		dead = Character.create(x, y, "bf-dead", true);
 		add(dead);
 	}
 
