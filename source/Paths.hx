@@ -245,7 +245,6 @@ class Paths {
 			Polymod.addDefaultImport(Paths);
 			Polymod.addDefaultImport(FlxG);
 			Polymod.addDefaultImport(FlxSprite);
-			Polymod.addDefaultImport(FlxColor);
 			Polymod.addDefaultImport(ScriptedFlxSprite);
 
 			var loaded = Polymod.init({
