@@ -52,7 +52,11 @@ class CrashHandler {
 		report += stack == null || stack.length == 0 ? "Stack trace indisponivel.\n" : haxe.CallStack.toString(stack);
 		report += "\n\n";
 
+		#if sys
 		var path = saveReport(report);
+		#else
+		var path = "";
+		#end
 		lastReportPath = path;
 		if (path != "")
 			trace("[CrashHandler] Relatorio salvo em: " + path);
@@ -102,6 +106,7 @@ class CrashHandler {
 				return path;
 			} catch (e:Dynamic) {}
 		}
+		return "";
 	}
 	#end
 
