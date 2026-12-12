@@ -66,7 +66,7 @@ class MainMenuState extends FlxState {
 		items = new FlxTypedGroup<FlxSprite>();
 		add(items);
 		for (i in 0...menuItems.length) {
-			var s = new FlxSprite(0, itemStartY + i * itemSpacing);
+			var s = new FlxSprite(0, itemStartY + i * itemSpacing - (i == 0 ? 24 : 0));
 			s.frames = Paths.sparrow("menus/mainmenu/" + menuItems[i].file);
 			s.animation.addByPrefix("idle", menuItems[i].idle, 24, true);
 			s.animation.addByPrefix("selected", menuItems[i].selected, 24, true);
