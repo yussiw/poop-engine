@@ -253,7 +253,7 @@ class Paths {
 				dirs: [activeMod],
 				framework: OPENFL,
 				assetPrefix: "",
-				extensionMap: [".hxc" => PolymodAssetType.TEXT],
+				extensionMap: ["hxc" => PolymodAssetType.TEXT],
 				apiVersionRule: ">=0.0.0",
 				skipDependencyChecks: true,
 				useScriptedClasses: true
