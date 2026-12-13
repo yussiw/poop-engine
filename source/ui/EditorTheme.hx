@@ -3,6 +3,7 @@ package ui;
 import backend.Options;
 import backend.Paths;
 import flixel.FlxSprite;
+import flixel.system.FlxAssets;
 import flixel.text.FlxText;
 import haxe.ui.Toolkit;
 import haxe.ui.components.Button;
@@ -10,30 +11,32 @@ import haxe.ui.containers.Box;
 
 /** Visual unico de todos os editores (HaxeUI). Mude as cores aqui e todos mudam juntos. */
 class EditorTheme {
-	public static inline var BG:Int = 0xFF303030;
+	public static inline var BG:Int = 0xFF252728;
 	public static inline var TEXT:Int = 0xFFFFFFFF;
 	public static inline var MUTED:Int = 0xFFAAAAAA;
 	public static inline var DANGER:Int = 0xFFFF7B72;
 	public static inline var ACCENT:Int = 0xFFFFFFFF;
 	public static inline var LINE:Int = 0xFF000000;
 
+	/** Fonte pixel so funciona nitida em 8, 16, 24... */
+	public static function fontSize(size:Int):Int
+		return size < 10 ? 8 : (size < 20 ? 16 : 24);
+
 	static var ready:Bool = false;
 
+	// so ajustes minimos: o resto vem do tema dark nativo do HaxeUI
 	static var CSS:String = "
-		.ed-btn { background-color: #aaaaaa; background-color-end: #aaaaaa; color: #000000; border: 1px solid #000000; border-radius: 0px; padding: 0px; }
-		.ed-btn:hover { background-color: #ffffff; background-color-end: #ffffff; color: #000000; }
-		.ed-btn:down { background-color: #000000; background-color-end: #000000; color: #ffffff; }
-		.ed-primary, .ed-primary:hover, .ed-primary:down { background-color: #d8d8d8; background-color-end: #d8d8d8; color: #000000; border-color: #ffffff; }
-		.ed-active, .ed-active:hover, .ed-active:down, .ed-toggled, .ed-toggled:hover, .ed-toggled:down { background-color: #ffffff; background-color-end: #ffffff; color: #000000; }
-		.ed-muted, .ed-muted:hover, .ed-muted:down { background-color: #1c1c1c; background-color-end: #1c1c1c; color: #ffffff; }
-		.ed-danger, .ed-danger:hover, .ed-danger:down { background-color: #cc2222; background-color-end: #cc2222; color: #ffffff; }
-		.ed-panel { background-color: #000000; background-opacity: 0.6; border: 1px solid #000000; border-radius: 0px; }
+		.ed-btn { padding: 0px; }
+		.ed-primary, .ed-active, .ed-toggled { border-color: #407dbf; color: #7ec1ff; }
+		.ed-danger { color: #ff7b72; }
+		.ed-muted { color: #999999; }
+		.ed-panel { background-color: #2c2f30; border: 1px solid #181a1b; }
 	";
 
 	/** Chame no inicio do create() de cada editor, antes de criar qualquer coisa. */
 	public static function init():Void {
 		// textos e cantos arredondados sem serrilhado
-		FlxSprite.defaultAntialiasing = Options.antialiasing;
+		FlxSprite.defaultAntialiasing = false;
 		if (ready)
 			return;
 		ready = true;
@@ -57,8 +60,8 @@ class EditorTheme {
 		b.text = label;
 		b.allowFocus = false;
 		b.styleNames = "ed-btn";
-		b.customStyle.fontName = Paths.font("ui.ttf");
-		b.customStyle.fontSize = size;
+		b.customStyle.fontName = FlxAssets.FONT_DEFAULT;
+		b.customStyle.fontSize = fontSize(size);
 		b.invalidateComponentStyle();
 		return b;
 	}
@@ -82,8 +85,8 @@ class EditorTheme {
 
 	public static function text(x:Float, y:Float, w:Float, size:Int, color:Int = TEXT, content:String = ""):FlxText {
 		var t = new FlxText(x, y, w, content, size);
-		t.setFormat(Paths.font("ui.ttf"), size, color);
-		t.antialiasing = Options.antialiasing;
+		t.setFormat(FlxAssets.FONT_DEFAULT, fontSize(size), color);
+		t.antialiasing = false;
 		return t;
 	}
 }
