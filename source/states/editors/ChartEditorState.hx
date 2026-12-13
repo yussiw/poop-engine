@@ -14,6 +14,8 @@ import objects.Strum;
 import states.PlayState;
 import states.TransitionSubState;
 import flixel.FlxG;
+import haxe.ui.components.Button;
+import ui.EditorTheme;
 import flixel.FlxSprite;
 import flixel.FlxState;
 import flixel.group.FlxGroup.FlxTypedGroup;
@@ -34,8 +36,7 @@ typedef EdEvent = {step:Float, name:String, v1:String, v2:String};
 typedef EdSlot = {id:String, dx:Float, dy:Float};
 
 typedef EdBtn = {
-	spr:FlxSprite,
-	txt:FlxText,
+	ui:Button,
 	x:Float,
 	y:Float,
 	w:Float,
@@ -206,6 +207,7 @@ class ChartEditorState extends FlxState {
 
 	override function create():Void {
 		super.create();
+		EditorTheme.init();
 		if (FlxG.sound.music != null)
 			FlxG.sound.music.stop();
 		var diffs = Song.difficulties(songId);
@@ -682,20 +684,10 @@ class ChartEditorState extends FlxState {
 	}
 
 	function mk(x:Float, y:Float, w:Float, h:Float, text:String, cb:Void->Void, st:Int = 0, size:Int = 15, tab:Int = -1):EdBtn {
-		var s = new FlxSprite().makeGraphic(1, 1, 0xFFFFFFFF);
-		s.setGraphicSize(w, h);
-		s.updateHitbox();
-		s.setPosition(x, y);
-		s.color = C_BTN;
-		var t = new FlxText(x, y, w, text, size);
-		t.setFormat(Paths.font("ui.ttf"), size, C_TEXT, FlxTextAlign.CENTER);
-		t.antialiasing = Options.antialiasing;
-		t.y = y + (h - t.height) / 2;
-		add(s);
-		add(t);
+		var button = EditorTheme.button(x, y, w, h, text, size);
+		add(button);
 		var b:EdBtn = {
-			spr: s,
-			txt: t,
+			ui: button,
 			x: x,
 			y: y,
 			w: w,
@@ -742,8 +734,8 @@ class ChartEditorState extends FlxState {
 		panel(0, 0, FlxG.width, GY0, C_BG);
 		panel(0, GY0 - 1, FlxG.width, 1, 0xFF22242C);
 		panel(0, GY0 + GH, FlxG.width, FlxG.height - GY0 - GH, C_BG);
-		panel(0, GY0, LX + LW + 16, GH, C_PANEL);
-		panel(RX - 8, GY0, RW + 16, GH, C_PANEL);
+		add(EditorTheme.panel(4, GY0 + 4, LX + LW + 8, GH - 8));
+		add(EditorTheme.panel(RX - 8, GY0 + 4, RW + 16, GH - 8));
 		mk(12, 8, 40, 40, "←", leave, 0, 20);
 		titleTxt = label(64, 8, 300, 16, C_TEXT, FlxTextAlign.LEFT);
 		modTxt = label(64, 30, 300, 11, C_MUTED, FlxTextAlign.LEFT);
@@ -904,6 +896,11 @@ class ChartEditorState extends FlxState {
 		statusTxt = label(16, GY0 + GH + 4, 1248, 12, C_MUTED, FlxTextAlign.LEFT);
 	}
 
+	override function destroy():Void {
+		EditorTheme.release();
+		super.destroy();
+	}
+
 	function setRightTab(i:Int):Void {
 		rightTab = i;
 		for (b in btns)
@@ -938,33 +935,23 @@ class ChartEditorState extends FlxState {
 		return (b ? "●  " : "○  ") + name;
 
 	function paintBtn(b:EdBtn):Void {
-		b.spr.visible = b.txt.visible = b.on;
+		if (b.ui.hidden == b.on)
+			b.ui.hidden = !b.on;
 		if (!b.on)
 			return;
-		var enabled = b.en == null || b.en();
-		var bg = C_BTN;
-		var fg = C_TEXT;
-		switch (b.st) {
-			case 1:
-				bg = C_ACCENT;
-				fg = 0xFFFFFFFF;
-			case 2:
-				fg = C_DANGER;
-			case 3:
-				bg = b.act ? C_ACCENT : C_BTN;
-				fg = b.act ? 0xFFFFFFFF : C_MUTED;
-			case 4:
-				bg = b.act ? C_ACCENT_DIM : C_BTN;
-				fg = b.act ? C_TEXT : C_MUTED;
-			default:
+		var kind = switch (b.st) {
+			case 1: "primary";
+			case 2: "danger";
+			case 3: b.act ? "active" : "muted";
+			case 4: b.act ? "toggled" : "muted";
+			default: "";
 		}
-		b.spr.color = bg;
-		b.txt.color = fg;
-		var a:Float = enabled ? 1 : 0.35;
+		EditorTheme.setKind(b.ui, kind);
+		var a:Float = (b.en == null || b.en()) ? 1 : 0.35;
 		if (b == pressedBtn)
 			a = 0.65;
-		b.spr.alpha = a;
-		b.txt.alpha = a;
+		if (b.ui.opacity != a)
+			b.ui.opacity = a;
 	}
 
 	function updateHud():Void {
@@ -977,14 +964,14 @@ class ChartEditorState extends FlxState {
 			+ (sel.length > 0 ? "  ·  " + sel.length + " selecionada(s)" : "");
 		bpmTxt.text = Std.string(Math.round(bpm * 100) / 100);
 		speedTxt.text = Std.string(Math.round(speed * 10) / 10);
-		snapBtn.txt.text = "Snap 1/" + QUANTS[quantIdx];
-		zoomBtn.txt.text = "Zoom " + Math.round(ZOOMS[zoomIdx] * 100) + "%";
-		focusBtn.txt.text = "Câmera: " + (mustAt(sec) ? "Jogador" : "Oponente");
-		playBtn.txt.text = playing ? "Pausar" : "Reproduzir";
-		metroBtn.txt.text = onOff(metroOn, "Metrônomo");
-		hitBtn.txt.text = onOff(hitOn, "Som ao passar nas notas");
-		voicesBtn.txt.text = onOff(voicesOn, "Vozes");
-		instBtn.txt.text = onOff(instOn, "Instrumental");
+		snapBtn.ui.text = "Snap 1/" + QUANTS[quantIdx];
+		zoomBtn.ui.text = "Zoom " + Math.round(ZOOMS[zoomIdx] * 100) + "%";
+		focusBtn.ui.text = "Câmera: " + (mustAt(sec) ? "Jogador" : "Oponente");
+		playBtn.ui.text = playing ? "Pausar" : "Reproduzir";
+		metroBtn.ui.text = onOff(metroOn, "Metrônomo");
+		hitBtn.ui.text = onOff(hitOn, "Som ao passar nas notas");
+		voicesBtn.ui.text = onOff(voicesOn, "Vozes");
+		instBtn.ui.text = onOff(instOn, "Instrumental");
 		metroBtn.act = metroOn;
 		hitBtn.act = hitOn;
 		voicesBtn.act = voicesOn;
@@ -997,15 +984,15 @@ class ChartEditorState extends FlxState {
 		var ef1 = ed != null ? ed.f1 : null;
 		var ef2 = ed != null ? ed.f2 : null;
 		evInfoTxt.text = selEv == null ? "Nenhum evento selecionado.\nTotal: " + events.length : "Passo " + (Math.round(selEv.step * 100) / 100) + "  ·  " + (ed != null ? ed.label : selEv.name) + "\nTotal: " + events.length;
-		evTypeBtn.txt.text = ed != null ? ed.label : "—";
+		evTypeBtn.ui.text = ed != null ? ed.label : "—";
 		evL1.text = ef1 != null ? ef1.label : "";
 		evL2.text = ef2 != null ? ef2.label : "";
-		evV1.txt.text = ef1 != null ? selEv.v1 : "—";
-		evV2.txt.text = ef2 != null ? selEv.v2 : "—";
-		slotBtn.txt.text = "Slot " + selSlot + ": " + slotName(selSlot);
-		charBtn.txt.text = slots[selSlot].id;
-		dxBtn.txt.text = selSlot >= 2 ? "X " + slots[selSlot].dx : "—";
-		dyBtn.txt.text = selSlot >= 2 ? "Y " + slots[selSlot].dy : "—";
+		evV1.ui.text = ef1 != null ? selEv.v1 : "—";
+		evV2.ui.text = ef2 != null ? selEv.v2 : "—";
+		slotBtn.ui.text = "Slot " + selSlot + ": " + slotName(selSlot);
+		charBtn.ui.text = slots[selSlot].id;
+		dxBtn.ui.text = selSlot >= 2 ? "X " + slots[selSlot].dx : "—";
+		dyBtn.ui.text = selSlot >= 2 ? "Y " + slots[selSlot].dy : "—";
 		slotSwatch.color = SLOT_COLORS[selSlot % SLOT_COLORS.length] & 0xFFFFFF;
 		for (bb in [evTypeBtn, evV1, evV2, slotBtn, charBtn, dxBtn, dyBtn])
 			bb.act = true;

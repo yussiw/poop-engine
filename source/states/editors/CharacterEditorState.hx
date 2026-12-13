@@ -7,6 +7,7 @@ import objects.Character;
 import states.OptionsState;
 import states.TransitionSubState;
 import ui.MiniUi;
+import ui.EditorTheme;
 
 import flixel.FlxG;
 import flixel.FlxSprite;
@@ -56,14 +57,15 @@ class CharacterEditorState extends FlxState {
 
 	override function create():Void {
 		super.create();
-		add(new FlxSprite(0, 0).makeGraphic(FlxG.width, FlxG.height, 0xFF1A1B26));
+		EditorTheme.init();
+		add(new FlxSprite(0, 0).makeGraphic(FlxG.width, FlxG.height, EditorTheme.BG));
 		var h = new FlxSprite(OX - 120, OY).makeGraphic(240, 1, 0xFF66FF99);
 		var v = new FlxSprite(OX, OY - 120).makeGraphic(1, 240, 0xFF66FF99);
 		add(h);
 		add(v);
 		scene = new FlxGroup();
 		add(scene);
-		add(new FlxSprite(PX - 10, 0).makeGraphic(FlxG.width - Std.int(PX) + 10, FlxG.height, 0xFF11121A));
+		add(EditorTheme.panel(PX - 10, 6, FlxG.width - PX + 4, FlxG.height - 12));
 
 		for (k in Paths.list("data/characters", "json"))
 			ids.push(haxe.io.Path.withoutExtension(haxe.io.Path.withoutDirectory(k)));
@@ -71,19 +73,12 @@ class CharacterEditorState extends FlxState {
 			ids.push("bf");
 
 		var mod = Paths.currentMod();
-		var title = new FlxText(16, 10, 720, "Character Editor - Mod: " + (mod == "" ? "(base)" : mod), 20);
-		title.setFormat(Paths.font("vcr.ttf"), 20, FlxColor.WHITE, FlxTextAlign.LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
-		title.antialiasing = Options.antialiasing;
-		add(title);
+		add(EditorTheme.text(16, 12, 720, 20, EditorTheme.TEXT, "Character Editor  ·  Mod: " + (mod == "" ? "(base)" : mod)));
 
-		info = new FlxText(16, 560, 730, "", 17);
-		info.setFormat(Paths.font("vcr.ttf"), 17, FlxColor.WHITE, FlxTextAlign.LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
-		info.antialiasing = Options.antialiasing;
+		info = EditorTheme.text(16, 560, 730, 17);
 		add(info);
 
-		status = new FlxText(16, 690, 730, "", 15);
-		status.setFormat(Paths.font("vcr.ttf"), 15, 0xFFDDDDDD, FlxTextAlign.LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
-		status.antialiasing = Options.antialiasing;
+		status = EditorTheme.text(16, 690, 730, 15, EditorTheme.MUTED);
 		add(status);
 
 		ui = new MiniUi(this);
@@ -323,7 +318,7 @@ class CharacterEditorState extends FlxState {
 
 	function setStatus(msg:String, err:Bool = false):Void {
 		status.text = msg;
-		status.color = err ? 0xFFFF8080 : 0xFFDDDDDD;
+		status.color = err ? EditorTheme.DANGER : EditorTheme.MUTED;
 	}
 
 	function save():Bool {
@@ -362,6 +357,11 @@ class CharacterEditorState extends FlxState {
 		}
 		leaving = true;
 		TransitionSubState.go(new OptionsState());
+	}
+
+	override function destroy():Void {
+		EditorTheme.release();
+		super.destroy();
 	}
 
 	override function update(elapsed:Float):Void {

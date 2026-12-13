@@ -1,17 +1,13 @@
 package ui;
 
-import backend.Options;
 import backend.Paths;
 
 import flixel.FlxG;
-import flixel.FlxSprite;
 import flixel.FlxState;
-import flixel.text.FlxText;
-import flixel.util.FlxColor;
+import haxe.ui.components.Button;
 
 typedef MiniBtn = {
-	var bg:FlxSprite;
-	var txt:FlxText;
+	var ui:Button;
 	var x:Float;
 	var y:Float;
 	var w:Float;
@@ -22,10 +18,6 @@ typedef MiniBtn = {
 }
 
 class MiniUi {
-	static inline var C_BTN:Int = 0xFF3D5A99;
-	static inline var C_LABEL:Int = 0xFF22283A;
-	static inline var C_HELD:Int = 0xFF7F9FE6;
-
 	public var px:Float = 0;
 	public var py:Float = 0;
 	public var down:Bool = false;
@@ -43,17 +35,14 @@ class MiniUi {
 	}
 
 	public function add(x:Float, y:Float, w:Float, h:Float, label:String, ?cb:Void->Void, rep:Bool = false):MiniBtn {
-		var bg = new FlxSprite(x, y).makeGraphic(Std.int(w), Std.int(h), 0xFFFFFFFF);
-		bg.color = cb != null ? C_BTN : C_LABEL;
-		var fs = Std.int(Math.min(22, h * 0.5));
-		var txt = new FlxText(x + 4, y + (h - fs * 1.25) / 2, w - 8, "", fs);
-		txt.setFormat(Paths.font("vcr.ttf"), fs, FlxColor.WHITE, FlxTextAlign.CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
-		txt.antialiasing = Options.antialiasing;
-		state.add(bg);
-		state.add(txt);
+		var fs = Std.int(Math.min(18, h * 0.4));
+		var button = EditorTheme.button(x, y, w, h, "", fs);
+		// sem callback = so mostra um valor
+		if (cb == null)
+			EditorTheme.setKind(button, "muted");
+		state.add(button);
 		var b:MiniBtn = {
-			bg: bg,
-			txt: txt,
+			ui: button,
 			x: x,
 			y: y,
 			w: w,
@@ -71,7 +60,7 @@ class MiniUi {
 		var max = Std.int((b.w - 8) / (b.fs * 0.6));
 		if (label.length > max && max > 3)
 			label = label.substr(0, max - 2) + "..";
-		b.txt.text = label;
+		b.ui.text = label;
 	}
 
 	function read():Void {
@@ -108,7 +97,7 @@ class MiniUi {
 						held = b;
 						holdT = 0;
 						repT = 0;
-						b.bg.color = C_HELD;
+						b.ui.opacity = 0.65;
 						FlxG.sound.play(Paths.sfx("menu/scroll"), 0.3);
 						b.cb();
 					}
@@ -118,7 +107,7 @@ class MiniUi {
 		}
 		if (!down) {
 			if (held != null)
-				held.bg.color = C_BTN;
+				held.ui.opacity = 1;
 			held = null;
 			hitBtn = false;
 			return;

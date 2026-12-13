@@ -5,6 +5,7 @@ import backend.Paths;
 import scripting.HScriptHighlight;
 import states.TransitionSubState;
 import ui.MiniUi;
+import ui.EditorTheme;
 
 import flixel.FlxG;
 import flixel.FlxSprite;
@@ -54,8 +55,10 @@ class HScriptEditorState extends FlxState {
 
 	override function create():Void {
 		super.create();
-		var bg = new FlxSprite(0, 0).makeGraphic(FlxG.width, FlxG.height, 0xFF14141A);
+		EditorTheme.init();
+		var bg = new FlxSprite(0, 0).makeGraphic(FlxG.width, FlxG.height, EditorTheme.BG);
 		add(bg);
+		add(EditorTheme.panel(8, 4, 1264, 62));
 
 		ui = new MiniUi(this);
 		ui.add(16, 10, 170, 50, "Salvar", function() save());
@@ -63,9 +66,7 @@ class HScriptEditorState extends FlxState {
 		ui.add(316, 10, 170, 50, "Voltar", leave);
 
 		var mod = Paths.currentMod();
-		status = new FlxText(500, 12, FlxG.width - 516, "", 17);
-		status.setFormat(Paths.font("vcr.ttf"), 17, FlxColor.WHITE, FlxTextAlign.LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
-		status.antialiasing = Options.antialiasing;
+		status = EditorTheme.text(500, 24, FlxG.width - 516, 15);
 		add(status);
 
 		var text = Paths.getText('songs/$songId/script.hx');
@@ -80,9 +81,9 @@ class HScriptEditorState extends FlxState {
 		tf.multiline = true;
 		tf.wordWrap = false;
 		tf.background = true;
-		tf.backgroundColor = 0x1E1E24;
+		tf.backgroundColor = 0x191B25;
 		tf.border = true;
-		tf.borderColor = 0x555566;
+		tf.borderColor = 0x383C4F;
 		tf.selectable = true;
 		tf.mouseEnabled = true;
 		tf.defaultTextFormat = fmt;
@@ -108,8 +109,8 @@ class HScriptEditorState extends FlxState {
 
 	static function fontName():String {
 		try {
-			if (Assets.exists("assets/fonts/vcr.ttf"))
-				return Assets.getFont("assets/fonts/vcr.ttf").fontName;
+			if (Assets.exists("assets/fonts/mono.ttf"))
+				return Assets.getFont("assets/fonts/mono.ttf").fontName;
 		} catch (e:Dynamic) {}
 		return "_typewriter";
 	}
@@ -160,7 +161,7 @@ class HScriptEditorState extends FlxState {
 
 	function setStatus(msg:String, err:Bool = false):Void {
 		status.text = msg;
-		status.color = err ? 0xFFFF8080 : FlxColor.WHITE;
+		status.color = err ? EditorTheme.DANGER : EditorTheme.TEXT;
 	}
 
 	function check(code:String):String {
@@ -259,6 +260,7 @@ class HScriptEditorState extends FlxState {
 		FlxG.sound.volumeUpKeys = savedUp;
 		FlxG.sound.volumeDownKeys = savedDown;
 		#end
+		EditorTheme.release();
 		super.destroy();
 	}
 }

@@ -1,5 +1,6 @@
 package states.editors;
 
+import ui.EditorTheme;
 import backend.Controls;
 import backend.Options;
 import backend.Paths;
@@ -24,6 +25,7 @@ class HScriptPickState extends FlxState {
 
 	override function create():Void {
 		super.create();
+		EditorTheme.init();
 		if (FlxG.sound.music == null || !FlxG.sound.music.playing)
 			FlxG.sound.playMusic(Paths.music("freakyMenu"), 0.7);
 
@@ -52,12 +54,12 @@ class HScriptPickState extends FlxState {
 
 		var mod = Paths.currentMod();
 		var top = new FlxText(16, 12, FlxG.width - 32, "HScript Editor - Mod: " + (mod == "" ? "(base)" : mod), 22);
-		top.setFormat(Paths.font("vcr.ttf"), 22, FlxColor.WHITE, FlxTextAlign.LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
+		top.setFormat(Paths.font("ui.ttf"), 22, FlxColor.WHITE, FlxTextAlign.LEFT);
 		top.antialiasing = Options.antialiasing;
 		add(top);
 
 		var hint = new FlxText(16, 0, FlxG.width - 32, "", 16);
-		hint.setFormat(Paths.font("vcr.ttf"), 16, mod == "" ? 0xFFFFE066 : FlxColor.WHITE, FlxTextAlign.LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
+		hint.setFormat(Paths.font("ui.ttf"), 16, mod == "" ? 0xFFFFE066 : FlxColor.WHITE, FlxTextAlign.LEFT);
 		hint.antialiasing = Options.antialiasing;
 		hint.text = (names.length == 0 ? "Nenhuma musica encontrada.\n" : "")
 			+ (mod == "" ? "Atencao: nenhum mod ativo, entao nao da pra salvar. Escolha um mod no menu principal (deslize pra esquerda).\n" : "")
@@ -90,6 +92,11 @@ class HScriptPickState extends FlxState {
 		HScriptEditorState.songId = ids[cur];
 		HScriptEditorState.songName = names[cur];
 		TransitionSubState.go(new HScriptEditorState());
+	}
+
+	override function destroy():Void {
+		EditorTheme.release();
+		super.destroy();
 	}
 
 	override function update(elapsed:Float):Void {
