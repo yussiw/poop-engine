@@ -22,9 +22,9 @@ import sys.io.File;
 #end
 
 class CharacterEditorState extends FlxState {
-	static inline var OX:Float = 610;
-	static inline var OY:Float = 330;
-	static inline var PX:Float = 1000;
+	static inline var OX:Float = 590;
+	static inline var OY:Float = 340;
+	static inline var PX:Float = 922;
 
 	var ui:MiniUi;
 	var ids:Array<String> = [];
@@ -54,6 +54,7 @@ class CharacterEditorState extends FlxState {
 	var bLoop:MiniBtn;
 	var bScale:MiniBtn;
 	var bFlip:MiniBtn;
+	var bImage:MiniBtn;
 	var animRows:Array<MiniBtn>;
 	var animFirst:Int = 0;
 
@@ -67,73 +68,89 @@ class CharacterEditorState extends FlxState {
 		add(v);
 		scene = new FlxGroup();
 		add(scene);
-		add(EditorTheme.panel(0, 36, 240, 658));
-		add(EditorTheme.panel(PX - 10, 36, FlxG.width - PX + 10, 658));
 
 		for (k in Paths.list("data/characters", "json"))
 			ids.push(haxe.io.Path.withoutExtension(haxe.io.Path.withoutDirectory(k)));
 		if (ids.length == 0)
 			ids.push("bf");
 
+		// ---------- molduras (mesma divisao da Psych: lista a esquerda, duas caixas com abas a direita) ----------
+		add(EditorTheme.panel(0, 0, 250, FlxG.height));
+		add(EditorTheme.panel(PX - 12, 8, FlxG.width - PX + 4, 118));
+		add(EditorTheme.panel(PX - 12, 134, FlxG.width - PX + 4, 340));
+
 		var mod = Paths.currentMod();
-		add(EditorTheme.text(400, 10, 580, 13, EditorTheme.MUTED, "Character Editor  ·  Mod: " + (mod == "" ? "(base)" : mod)));
-		info = EditorTheme.text(252, 660, 730, 12);
+		add(EditorTheme.text(262, 8, 640, 13, EditorTheme.MUTED, "Character Editor  ·  Mod: " + (mod == "" ? "(base)" : mod)));
+		info = EditorTheme.text(262, 656, 640, 12);
 		add(info);
-		status = EditorTheme.text(8, 701, 1260, 12, EditorTheme.MUTED);
+		status = EditorTheme.text(262, 696, 640, 12, EditorTheme.MUTED);
 		add(status);
 
 		ui = new MiniUi(this);
-		var x0 = PX;
-		function section(x:Float, y:Float, name:String)
-			add(EditorTheme.text(x, y, 220, 11, EditorTheme.MUTED, name));
+		var bx = PX;
+		var bw = FlxG.width - PX - 16;
 
-		// barra de ferramentas
-		ui.add(8, 6, 60, 24, "Back", leave);
-		ui.add(72, 6, 60, 24, "Save", function() save());
-		ui.add(144, 6, 60, 24, "Play", function() playCur());
-		bLoop = ui.add(208, 6, 90, 24, "", toggleLoop);
+		function label(x:Float, y:Float, name:String, grp:Int = -1, tab:Int = 0):Void {
+			var t = EditorTheme.text(x, y, 300, 12, EditorTheme.TEXT, name);
+			add(t);
+			if (grp >= 0)
+				ui.addText(t, grp, tab);
+		}
 
-		// esquerda: personagem e lista de animacoes
-		section(8, 44, "CHARACTER");
-		ui.add(8, 60, 24, 24, "<", function() loadChar(ci - 1));
-		bChar = ui.add(36, 60, 168, 24, "");
-		ui.add(208, 60, 24, 24, ">", function() loadChar(ci + 1));
-		section(8, 94, "ANIMATIONS");
+		// ---------- lista de animacoes (esquerda) ----------
+		label(10, 8, "Animations");
 		animRows = [];
 		for (i in 0...20) {
 			var n = i;
-			animRows.push(ui.add(8, 110 + i * 28, 224, 26, "", function() {
+			animRows.push(ui.add(10, 30 + i * 30, 230, 28, "", function() {
 				ai = animFirst + n;
 				playCur();
 			}));
 		}
 
-		// direita: propriedades
-		function field(y:Float, name:String, less:Void->Void, more:Void->Void, rep:Bool = false):MiniBtn {
-			section(x0, y, name);
-			ui.add(x0, y + 16, 28, 24, "‹", less, rep);
-			var v = ui.add(x0 + 32, y + 16, 208, 24, "");
-			ui.add(x0 + 244, y + 16, 28, 24, "›", more, rep);
-			return v;
+		// ---------- caixa 1 (direita, topo): Settings ----------
+		ui.addTabs(bx - 12, 8, bw + 12, 22, 0, ["Settings"]);
+		label(bx, 38, "Character:");
+		ui.add(bx, 56, 28, 26, "<", function() loadChar(ci - 1));
+		bChar = ui.add(bx + 32, 56, bw - 64, 26, "");
+		ui.add(bx + bw - 28, 56, 28, 26, ">", function() loadChar(ci + 1));
+		ui.add(bx, 90, (bw - 6) / 2, 26, "Save", function() save());
+		ui.add(bx + (bw - 6) / 2 + 6, 90, (bw - 6) / 2, 26, "Back", leave);
+
+		// ---------- caixa 2 (direita): Animations / Character ----------
+		ui.addTabs(bx - 12, 134, bw + 12, 22, 1, ["Animations", "Character"]);
+		function field(y:Float, name:String, tab:Int, less:Void->Void, more:Void->Void, rep:Bool = false):MiniBtn {
+			label(bx, y, name, 1, tab);
+			ui.add(bx, y + 18, 28, 26, "<", less, rep, 1, tab);
+			var val = ui.add(bx + 32, y + 18, bw - 64, 26, "", null, false, 1, tab);
+			ui.add(bx + bw - 28, y + 18, 28, 26, ">", more, rep, 1, tab);
+			return val;
 		}
-		bAnim = field(44, "ANIMATION", function() changeAnim(-1), function() changeAnim(1));
-		bPrefix = field(90, "PREFIX", function() changePrefix(-1), function() changePrefix(1));
-		bFps = field(136, "FRAME RATE", function() changeFps(-1), function() changeFps(1), true);
-		section(x0, 190, "OFFSET");
+		bAnim = field(166, "Animation:", 0, function() changeAnim(-1), function() changeAnim(1));
+		bPrefix = field(214, "Prefix (frames in the atlas):", 0, function() changePrefix(-1), function() changePrefix(1));
+		bFps = field(262, "Frame rate:", 0, function() changeFps(-1), function() changeFps(1), true);
+		bLoop = ui.add(bx, 318, (bw - 6) / 2, 26, "", toggleLoop, false, 1, 0);
+		ui.add(bx + (bw - 6) / 2 + 6, 318, (bw - 6) / 2, 26, "Play", function() playCur(), false, 1, 0);
+		label(bx, 354, "Offset (drag the character or use the arrows):", 1, 0);
 		var dirs = ["←", "→", "↑", "↓"];
 		var dx = [-1, 1, 0, 0];
 		var dy = [0, 0, -1, 1];
+		var aw = (bw - 18) / 4;
 		for (i in 0...4) {
 			var n = i;
-			ui.add(x0 + i * 69, 206, 65, 24, dirs[i], function() nudge(dx[n], dy[n]), true);
+			ui.add(bx + i * (aw + 6), 372, aw, 26, dirs[i], function() nudge(dx[n], dy[n]), true, 1, 0);
 		}
-		bStep = ui.add(x0, 234, 272, 24, "", function() {
+		bStep = ui.add(bx, 404, bw, 26, "", function() {
 			step = step == 1 ? 5 : (step == 5 ? 10 : 1);
 			refresh();
-		});
-		bScale = field(270, "SCALE", function() changeScale(-0.1), function() changeScale(0.1), true);
-		bFlip = ui.add(x0, 318, 272, 24, "", toggleFlip);
-		ui.add(x0, 362, 272, 24, "Delete character…", function() deleteHint());
+		}, false, 1, 0);
+
+		bScale = field(166, "Scale:", 1, function() changeScale(-0.1), function() changeScale(0.1), true);
+		bFlip = ui.add(bx, 222, bw, 26, "", toggleFlip, false, 1, 1);
+		label(bx, 262, "Image file:", 1, 1);
+		bImage = ui.add(bx, 280, bw, 26, "", null, false, 1, 1);
+		ui.add(bx, 318, bw, 26, "Delete character…", function() deleteHint(), false, 1, 1);
+		ui.setTab(1, 0);
 
 		loadChar(Std.int(Math.max(0, ids.indexOf("bf"))));
 		setStatus("Arraste o personagem na tela ou use os botoes para ajustar o offset. No PC: setas, Q/E.");
@@ -310,7 +327,8 @@ class CharacterEditorState extends FlxState {
 			var n = animFirst + i;
 			row.ui.hidden = anims == null || n >= anims.length;
 			if (!row.ui.hidden) {
-				ui.setLabel(row, Std.string(anims[n].name));
+				var ro:Array<Float> = anims[n].offsets != null ? anims[n].offsets : [0, 0];
+				ui.setLabel(row, Std.string(anims[n].name) + "   " + ro[0] + ", " + ro[1]);
 				EditorTheme.setKind(row.ui, n == ai ? "active" : "");
 			}
 		}
@@ -318,7 +336,8 @@ class CharacterEditorState extends FlxState {
 		ui.setLabel(bAnim, a == null ? "(no anim)" : a.name + " " + (ai + 1) + "/" + anims.length);
 		ui.setLabel(bPrefix, a == null ? "-" : Std.string(a.prefix));
 		ui.setLabel(bFps, a == null ? "-" : "fps " + (a.fps != null ? a.fps : 24));
-		ui.setLabel(bStep, "step " + step);
+		ui.setLabel(bStep, "Step: " + step + " px  (tap to change)");
+		ui.setLabel(bImage, Std.string(data.image));
 		ui.setLabel(bLoop, a != null && a.loop == true ? "Loop: on" : "Loop: off");
 		var sc:Float = data.scale != null ? data.scale : 1;
 		ui.setLabel(bScale, "scale " + sc);
@@ -381,7 +400,7 @@ class CharacterEditorState extends FlxState {
 			return;
 		ui.update(elapsed);
 
-		if (ui.just && !ui.hitBtn && ui.px > 240 && ui.px < PX - 14 && ui.py > 36) {
+		if (ui.just && !ui.hitBtn && ui.px > 260 && ui.px < PX - 16 && ui.py > 30) {
 			dragging = true;
 			lx = ui.px;
 			ly = ui.py;
