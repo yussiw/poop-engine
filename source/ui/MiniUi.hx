@@ -3,6 +3,7 @@ package ui;
 import backend.Paths;
 
 import flixel.FlxG;
+import flixel.FlxSprite;
 import flixel.FlxState;
 import haxe.ui.components.Button;
 
@@ -15,7 +16,11 @@ typedef MiniBtn = {
 	var cb:Void->Void;
 	var rep:Bool;
 	var fs:Int;
+	var grp:Int;
+	var tab:Int;
 }
+
+typedef MiniTabText = {t:FlxSprite, grp:Int, tab:Int};
 
 class MiniUi {
 	public var px:Float = 0;
@@ -29,12 +34,15 @@ class MiniUi {
 	var held:MiniBtn = null;
 	var holdT:Float = 0;
 	var repT:Float = 0;
+	var tabSel:Array<Int> = [];
+	var tabHeads:Array<Array<MiniBtn>> = [];
+	var tabTexts:Array<MiniTabText> = [];
 
 	public function new(state:FlxState) {
 		this.state = state;
 	}
 
-	public function add(x:Float, y:Float, w:Float, h:Float, label:String, ?cb:Void->Void, rep:Bool = false):MiniBtn {
+	public function add(x:Float, y:Float, w:Float, h:Float, label:String, ?cb:Void->Void, rep:Bool = false, grp:Int = -1, tab:Int = 0):MiniBtn {
 		var fs = Std.int(Math.min(16, h * 0.47));
 		var button = EditorTheme.button(x, y, w, h, "", fs);
 		// sem callback = so mostra um valor
@@ -49,11 +57,51 @@ class MiniUi {
 			h: h,
 			cb: cb,
 			rep: rep,
-			fs: fs
+			fs: fs,
+			grp: grp,
+			tab: tab
 		};
 		btns.push(b);
 		setLabel(b, label);
+		if (grp >= 0 && grp < tabSel.length)
+			button.hidden = tabSel[grp] != tab;
 		return b;
+	}
+
+	/** Abas estilo Psych: cria os botoes das abas do grupo grp. Botoes/textos com (grp, tab) so aparecem na aba escolhida. */
+	public function addTabs(x:Float, y:Float, w:Float, h:Float, grp:Int, names:Array<String>):Void {
+		while (tabSel.length <= grp) {
+			tabSel.push(0);
+			tabHeads.push([]);
+		}
+		var tw = Math.floor(w / names.length);
+		for (i in 0...names.length) {
+			var t = i;
+			tabHeads[grp].push(add(x + i * tw, y, tw - 2, h, names[i], function() setTab(grp, t)));
+		}
+		applyTabs();
+	}
+
+	public function setTab(grp:Int, t:Int):Void {
+		tabSel[grp] = t;
+		applyTabs();
+	}
+
+	public function addText(t:FlxSprite, grp:Int, tab:Int):Void {
+		tabTexts.push({t: t, grp: grp, tab: tab});
+		applyTabs();
+	}
+
+	function applyTabs():Void {
+		for (b in btns)
+			if (b.grp >= 0 && b.grp < tabSel.length)
+				b.ui.hidden = tabSel[b.grp] != b.tab;
+		for (g in 0...tabHeads.length)
+			for (i in 0...tabHeads[g].length)
+				EditorTheme.setKind(tabHeads[g][i].ui, tabSel[g] == i ? "active" : "muted");
+		for (t in tabTexts)
+			if (t.grp < tabSel.length)
+				t.t.visible = tabSel[t.grp] == t.tab;
 	}
 
 	public function setLabel(b:MiniBtn, label:String):Void {
