@@ -23,7 +23,7 @@ import sys.io.File;
 
 class CharacterEditorState extends FlxState {
 	static inline var OX:Float = 590;
-	static inline var OY:Float = 340;
+	static inline var OY:Float = 200;
 	static inline var PX:Float = 922;
 
 	var ui:MiniUi;
@@ -34,6 +34,8 @@ class CharacterEditorState extends FlxState {
 	var data:Dynamic;
 	var ch:FlxSprite;
 	var scene:FlxGroup;
+	var stageBack:FlxGroup;
+	var stageFront:FlxGroup;
 	var prefixes:Array<String> = [];
 	var info:FlxText;
 	var status:FlxText;
@@ -64,10 +66,14 @@ class CharacterEditorState extends FlxState {
 		add(new FlxSprite(0, 0).makeGraphic(FlxG.width, FlxG.height, EditorTheme.BG));
 		var h = new FlxSprite(OX - 120, OY).makeGraphic(240, 1, 0xFF66FF99);
 		var v = new FlxSprite(OX, OY - 120).makeGraphic(1, 240, 0xFF66FF99);
-		add(h);
-		add(v);
+		stageBack = new FlxGroup();
+		add(stageBack);
 		scene = new FlxGroup();
 		add(scene);
+		stageFront = new FlxGroup();
+		add(stageFront);
+		add(h);
+		add(v);
 
 		for (k in Paths.list("data/characters", "json"))
 			ids.push(haxe.io.Path.withoutExtension(haxe.io.Path.withoutDirectory(k)));
@@ -183,7 +189,36 @@ class CharacterEditorState extends FlxState {
 		buildSprite();
 	}
 
+	/** Stage default, posicionado em relacao ao lugar do bf ou do oponente. */
+	function buildStage():Void {
+		for (g in [stageBack, stageFront]) {
+			for (s in g.members)
+				if (s != null)
+					s.destroy();
+			g.clear();
+		}
+		var stage:Dynamic = Paths.json("data/stages/default.json");
+		if (stage == null)
+			return;
+		var pos:Array<Float> = StringTools.startsWith(ids[ci], "bf") ? stage.bf : stage.dad;
+		var objs:Array<Dynamic> = stage.objects;
+		for (o in objs) {
+			var img = Paths.image(o.image);
+			if (img == null)
+				continue;
+			var s = new FlxSprite(0, 0, img);
+			if (o.scale != null) {
+				s.scale.set(o.scale, o.scale);
+				s.updateHitbox();
+			}
+			s.setPosition(o.x - pos[0] + OX, o.y - pos[1] + OY);
+			s.antialiasing = Options.antialiasing;
+			(o.front == true ? stageFront : stageBack).add(s);
+		}
+	}
+
 	function buildSprite():Void {
+		buildStage();
 		if (ch != null) {
 			scene.remove(ch, true);
 			ch.destroy();
