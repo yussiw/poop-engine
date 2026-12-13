@@ -35,7 +35,7 @@ class MiniUi {
 	}
 
 	public function add(x:Float, y:Float, w:Float, h:Float, label:String, ?cb:Void->Void, rep:Bool = false):MiniBtn {
-		var fs = Std.int(Math.min(18, h * 0.4));
+		var fs = Std.int(Math.min(16, h * 0.47));
 		var button = EditorTheme.button(x, y, w, h, "", fs);
 		// sem callback = so mostra um valor
 		if (cb == null)
@@ -91,7 +91,7 @@ class MiniUi {
 		if (just) {
 			hitBtn = false;
 			for (b in btns) {
-				if (px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h) {
+				if (!b.ui.hidden && px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h) {
 					hitBtn = true;
 					if (b.cb != null) {
 						held = b;

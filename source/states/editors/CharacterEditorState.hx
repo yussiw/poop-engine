@@ -22,9 +22,9 @@ import sys.io.File;
 #end
 
 class CharacterEditorState extends FlxState {
-	static inline var OX:Float = 330;
-	static inline var OY:Float = 250;
-	static inline var PX:Float = 770;
+	static inline var OX:Float = 610;
+	static inline var OY:Float = 330;
+	static inline var PX:Float = 1000;
 
 	var ui:MiniUi;
 	var ids:Array<String> = [];
@@ -54,6 +54,8 @@ class CharacterEditorState extends FlxState {
 	var bLoop:MiniBtn;
 	var bScale:MiniBtn;
 	var bFlip:MiniBtn;
+	var animRows:Array<MiniBtn>;
+	var animFirst:Int = 0;
 
 	override function create():Void {
 		super.create();
@@ -65,7 +67,8 @@ class CharacterEditorState extends FlxState {
 		add(v);
 		scene = new FlxGroup();
 		add(scene);
-		add(EditorTheme.panel(PX - 10, 6, FlxG.width - PX + 4, FlxG.height - 12));
+		add(EditorTheme.panel(0, 36, 240, 658));
+		add(EditorTheme.panel(PX - 10, 36, FlxG.width - PX + 10, 658));
 
 		for (k in Paths.list("data/characters", "json"))
 			ids.push(haxe.io.Path.withoutExtension(haxe.io.Path.withoutDirectory(k)));
@@ -73,66 +76,64 @@ class CharacterEditorState extends FlxState {
 			ids.push("bf");
 
 		var mod = Paths.currentMod();
-		add(EditorTheme.text(16, 12, 720, 20, EditorTheme.TEXT, "Character Editor  ·  Mod: " + (mod == "" ? "(base)" : mod)));
-
-		info = EditorTheme.text(16, 560, 730, 17);
+		add(EditorTheme.text(400, 10, 580, 13, EditorTheme.MUTED, "Character Editor  ·  Mod: " + (mod == "" ? "(base)" : mod)));
+		info = EditorTheme.text(252, 660, 730, 12);
 		add(info);
-
-		status = EditorTheme.text(16, 690, 730, 15, EditorTheme.MUTED);
+		status = EditorTheme.text(8, 701, 1260, 12, EditorTheme.MUTED);
 		add(status);
 
 		ui = new MiniUi(this);
 		var x0 = PX;
-		var y = 14.0;
-		var rh = 50.0;
-		var gap = 8.0;
+		function section(x:Float, y:Float, name:String)
+			add(EditorTheme.text(x, y, 220, 11, EditorTheme.MUTED, name));
 
-		ui.add(x0, y, 70, rh, "<", function() loadChar(ci - 1));
-		bChar = ui.add(x0 + 78, y, 268, rh, "");
-		ui.add(x0 + 354, y, 70, rh, ">", function() loadChar(ci + 1));
-		ui.add(x0 + 432, y, 70, rh, "Del", function() deleteHint());
-		y += rh + gap;
+		// barra de ferramentas
+		ui.add(8, 6, 60, 24, "Back", leave);
+		ui.add(72, 6, 60, 24, "Save", function() save());
+		ui.add(144, 6, 60, 24, "Play", function() playCur());
+		bLoop = ui.add(208, 6, 90, 24, "", toggleLoop);
 
-		ui.add(x0, y, 70, rh, "<", function() changeAnim(-1));
-		bAnim = ui.add(x0 + 78, y, 346, rh, "");
-		ui.add(x0 + 432, y, 70, rh, ">", function() changeAnim(1));
-		y += rh + gap;
+		// esquerda: personagem e lista de animacoes
+		section(8, 44, "CHARACTER");
+		ui.add(8, 60, 24, 24, "<", function() loadChar(ci - 1));
+		bChar = ui.add(36, 60, 168, 24, "");
+		ui.add(208, 60, 24, 24, ">", function() loadChar(ci + 1));
+		section(8, 94, "ANIMATIONS");
+		animRows = [];
+		for (i in 0...20) {
+			var n = i;
+			animRows.push(ui.add(8, 110 + i * 28, 224, 26, "", function() {
+				ai = animFirst + n;
+				playCur();
+			}));
+		}
 
-		ui.add(x0, y, 70, rh, "<", function() changePrefix(-1));
-		bPrefix = ui.add(x0 + 78, y, 346, rh, "");
-		ui.add(x0 + 432, y, 70, rh, ">", function() changePrefix(1));
-		y += rh + gap;
-
-		ui.add(x0, y, 70, rh, "-", function() changeFps(-1), true);
-		bFps = ui.add(x0 + 78, y, 346, rh, "");
-		ui.add(x0 + 432, y, 70, rh, "+", function() changeFps(1), true);
-		y += rh + gap;
-
-		var aw = 120.0;
-		ui.add(x0, y, aw, rh, "Esq", function() nudge(-1, 0), true);
-		ui.add(x0 + (aw + gap), y, aw, rh, "Dir", function() nudge(1, 0), true);
-		ui.add(x0 + (aw + gap) * 2, y, aw, rh, "Cima", function() nudge(0, -1), true);
-		ui.add(x0 + (aw + gap) * 3, y, aw, rh, "Baixo", function() nudge(0, 1), true);
-		y += rh + gap;
-
-		bStep = ui.add(x0, y, 160, rh, "", function() {
+		// direita: propriedades
+		function field(y:Float, name:String, less:Void->Void, more:Void->Void, rep:Bool = false):MiniBtn {
+			section(x0, y, name);
+			ui.add(x0, y + 16, 28, 24, "‹", less, rep);
+			var v = ui.add(x0 + 32, y + 16, 208, 24, "");
+			ui.add(x0 + 244, y + 16, 28, 24, "›", more, rep);
+			return v;
+		}
+		bAnim = field(44, "ANIMATION", function() changeAnim(-1), function() changeAnim(1));
+		bPrefix = field(90, "PREFIX", function() changePrefix(-1), function() changePrefix(1));
+		bFps = field(136, "FRAME RATE", function() changeFps(-1), function() changeFps(1), true);
+		section(x0, 190, "OFFSET");
+		var dirs = ["←", "→", "↑", "↓"];
+		var dx = [-1, 1, 0, 0];
+		var dy = [0, 0, -1, 1];
+		for (i in 0...4) {
+			var n = i;
+			ui.add(x0 + i * 69, 206, 65, 24, dirs[i], function() nudge(dx[n], dy[n]), true);
+		}
+		bStep = ui.add(x0, 234, 272, 24, "", function() {
 			step = step == 1 ? 5 : (step == 5 ? 10 : 1);
 			refresh();
 		});
-		ui.add(x0 + 168, y, 160, rh, "Tocar", function() playCur());
-		bLoop = ui.add(x0 + 336, y, 166, rh, "", toggleLoop);
-		y += rh + gap;
-
-		ui.add(x0, y, 70, rh, "-", function() changeScale(-0.1), true);
-		bScale = ui.add(x0 + 78, y, 346, rh, "");
-		ui.add(x0 + 432, y, 70, rh, "+", function() changeScale(0.1), true);
-		y += rh + gap;
-
-		bFlip = ui.add(x0, y, 250, rh, "", toggleFlip);
-		y += rh + gap + 14;
-
-		ui.add(x0, y, 246, 56, "Salvar", function() save());
-		ui.add(x0 + 256, y, 246, 56, "Voltar", leave);
+		bScale = field(270, "SCALE", function() changeScale(-0.1), function() changeScale(0.1), true);
+		bFlip = ui.add(x0, 318, 272, 24, "", toggleFlip);
+		ui.add(x0, 362, 272, 24, "Delete character…", function() deleteHint());
 
 		loadChar(Std.int(Math.max(0, ids.indexOf("bf"))));
 		setStatus("Arraste o personagem na tela ou use os botoes para ajustar o offset. No PC: setas, Q/E.");
@@ -303,15 +304,25 @@ class CharacterEditorState extends FlxState {
 	function refresh():Void {
 		var a = curAnim();
 		var anims:Array<Dynamic> = data.anims;
+		animFirst = Std.int(Math.max(0, ai - animRows.length + 1));
+		for (i in 0...animRows.length) {
+			var row = animRows[i];
+			var n = animFirst + i;
+			row.ui.hidden = anims == null || n >= anims.length;
+			if (!row.ui.hidden) {
+				ui.setLabel(row, Std.string(anims[n].name));
+				EditorTheme.setKind(row.ui, n == ai ? "active" : "");
+			}
+		}
 		ui.setLabel(bChar, ids[ci] + (dirty ? " *" : ""));
-		ui.setLabel(bAnim, a == null ? "(sem anim)" : a.name + " " + (ai + 1) + "/" + anims.length);
+		ui.setLabel(bAnim, a == null ? "(no anim)" : a.name + " " + (ai + 1) + "/" + anims.length);
 		ui.setLabel(bPrefix, a == null ? "-" : Std.string(a.prefix));
 		ui.setLabel(bFps, a == null ? "-" : "fps " + (a.fps != null ? a.fps : 24));
-		ui.setLabel(bStep, "passo " + step);
-		ui.setLabel(bLoop, a != null && a.loop == true ? "loop: sim" : "loop: nao");
+		ui.setLabel(bStep, "step " + step);
+		ui.setLabel(bLoop, a != null && a.loop == true ? "Loop: on" : "Loop: off");
 		var sc:Float = data.scale != null ? data.scale : 1;
-		ui.setLabel(bScale, "escala " + sc);
-		ui.setLabel(bFlip, data.flipX == true ? "flipX: sim" : "flipX: nao");
+		ui.setLabel(bScale, "scale " + sc);
+		ui.setLabel(bFlip, data.flipX == true ? "Flip X: on" : "Flip X: off");
 		var o:Array<Float> = a != null && a.offsets != null ? a.offsets : [0, 0];
 		info.text = ids[ci] + " | " + data.image + "\n" + (a == null ? "" : a.name + " | prefix: " + a.prefix) + "\noffset: " + o[0] + ", " + o[1];
 	}
@@ -370,7 +381,7 @@ class CharacterEditorState extends FlxState {
 			return;
 		ui.update(elapsed);
 
-		if (ui.just && !ui.hitBtn && ui.px < PX - 14 && ui.py > 50) {
+		if (ui.just && !ui.hitBtn && ui.px > 240 && ui.px < PX - 14 && ui.py > 36) {
 			dragging = true;
 			lx = ui.px;
 			ly = ui.py;

@@ -27,14 +27,14 @@ class HScriptEditorState extends FlxState {
 	public static var songName:String = "";
 
 	static inline var AREA_X:Float = 16;
-	static inline var AREA_Y:Float = 76;
+	static inline var AREA_Y:Float = 44;
 	static inline var AREA_W:Float = 1248;
 	#if mobile
-	static inline var AREA_H:Float = 320;
+	static inline var AREA_H:Float = 352;
 	#else
-	static inline var AREA_H:Float = 628;
+	static inline var AREA_H:Float = 668;
 	#end
-	static inline var FONT:Float = 22;
+	static inline var FONT:Float = 16;
 	static inline var MAX_HL:Int = 30000;
 	static inline var TEMPLATE:String = "function onBeatHit(beat) {\n  \n}\n";
 
@@ -58,15 +58,15 @@ class HScriptEditorState extends FlxState {
 		EditorTheme.init();
 		var bg = new FlxSprite(0, 0).makeGraphic(FlxG.width, FlxG.height, EditorTheme.BG);
 		add(bg);
-		add(EditorTheme.panel(8, 4, 1264, 62));
+		add(EditorTheme.panel(8, 4, 1264, 36));
 
 		ui = new MiniUi(this);
-		ui.add(16, 10, 170, 50, "Salvar", function() save());
-		ui.add(196, 10, 110, 50, "Tab", insertTab);
-		ui.add(316, 10, 170, 50, "Voltar", leave);
+		ui.add(16, 8, 90, 28, "Save", function() save());
+		ui.add(112, 8, 60, 28, "Tab", insertTab);
+		ui.add(178, 8, 90, 28, "Back", leave);
 
 		var mod = Paths.currentMod();
-		status = EditorTheme.text(500, 24, FlxG.width - 516, 15);
+		status = EditorTheme.text(284, 13, FlxG.width - 300, 13);
 		add(status);
 
 		var text = Paths.getText('songs/$songId/script.hx');

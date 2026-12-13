@@ -18,7 +18,7 @@ class EditorTheme {
 	static var ready:Bool = false;
 
 	static var CSS:String = "
-		.ed-btn { background-color: #272a38; background-color-end: #272a38; color: #e8eaf0; border: 1px solid #383c4f; border-radius: 8px; padding: 0px; }
+		.ed-btn { background-color: #272a38; background-color-end: #272a38; color: #e8eaf0; border: 1px solid #383c4f; border-radius: 5px; padding: 0px; }
 		.ed-btn:hover { background-color: #323647; background-color-end: #323647; border-color: #8b6cff; }
 		.ed-btn:down { background-color: #3b2f6b; background-color-end: #3b2f6b; }
 		.ed-primary, .ed-primary:hover, .ed-primary:down, .ed-active, .ed-active:hover, .ed-active:down { background-color: #8b6cff; background-color-end: #8b6cff; color: #ffffff; border-color: #a78fff; }
@@ -35,6 +35,7 @@ class EditorTheme {
 		if (ready)
 			return;
 		ready = true;
+		Toolkit.scale = 1;
 		Toolkit.theme = "dark";
 		Toolkit.init();
 		Toolkit.styleSheet.parse(CSS);
