@@ -1,4 +1,5 @@
 package states;
+import backend.StateRedirect;
 import flixel.FlxCamera;
 import flixel.FlxG;
 import flixel.FlxSprite;
@@ -41,6 +42,7 @@ class TransitionSubState extends FlxSubState {
 	public static function go(next:FlxState):Void {
 		if (busy || next == null)
 			return;
+		next = StateRedirect.resolve(next);
 		busy = true;
 		var leaf:FlxState = FlxG.state;
 		while (leaf.subState != null)

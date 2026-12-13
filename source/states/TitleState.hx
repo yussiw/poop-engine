@@ -4,6 +4,7 @@ import backend.Conductor;
 import backend.Controls;
 import backend.Options;
 import backend.Paths;
+import backend.StateRedirect;
 import objects.Alphabet;
 import scripting.StateScript;
 
@@ -41,6 +42,7 @@ class TitleState extends FlxState {
 	public var transitioning:Bool = false;
 
 	var danceLeft:Bool = false;
+	var beatInit:Bool = false;
 	var gfIdle:Bool = false;
 	var pulseTimer:Float = 0;
 	var wacky:Array<String> = ["", ""];
@@ -50,6 +52,12 @@ class TitleState extends FlxState {
 
 	override function create():Void {
 		super.create();
+		// primeiro state do jogo: o redirecionamento do mod (data/config/states.json) tem que ser checado aqui
+		var redirect = StateRedirect.resolve(this);
+		if (redirect != this) {
+			FlxG.switchState(redirect);
+			return;
+		}
 		scripts = new StateScript(this, "title");
 		scripts.call("onCreate");
 
@@ -203,12 +211,20 @@ class TitleState extends FlxState {
 
 	// ---- loop ----
 	override function update(elapsed:Float):Void {
+		if (scripts == null) { // redirecionado pra outro state, nada a atualizar
+			super.update(elapsed);
+			return;
+		}
 		Controls.update();
 
 		// beats a partir da posicao da musica
 		if (FlxG.sound.music != null && FlxG.sound.music.playing) {
 			Conductor.songPosition = FlxG.sound.music.time;
 			var b = Math.floor(Conductor.songPosition / Conductor.crochet);
+			if (!beatInit) {
+				beatInit = true;
+				curBeat = b - 1;
+			}
 			if (b < curBeat) // musica deu loop
 				curBeat = b - 1;
 			while (curBeat < b) {
@@ -318,7 +334,8 @@ class TitleState extends FlxState {
 	}
 
 	override function destroy():Void {
-		scripts.call("onDestroy");
+		if (scripts != null)
+			scripts.call("onDestroy");
 		super.destroy();
 	}
 }

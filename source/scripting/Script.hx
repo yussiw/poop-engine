@@ -220,7 +220,10 @@ class Script {
 		v.set("getVar", function(k:String):Dynamic return shared.get(k));
 		v.set("cancelEvent", function() cancelled = true);
 		v.set("disableScript", function() self.disabled = true);
-		v.set("switchState", function(s:Dynamic) switchState(s));
+		v.set("switchState", Reflect.makeVarArgs(function(a:Array<Dynamic>):Dynamic {
+			switchState(a[0], a.length > 1 ? a[1] : null);
+			return null;
+		}));
 		v.set("importScript", function(path:String):Bool {
 			var p = StringTools.endsWith(path, ".hx") ? path : path + ".hx";
 			var code = Paths.getText(p);
@@ -232,7 +235,7 @@ class Script {
 		});
 	}
 
-	public static function switchState(s:Dynamic):Void {
+	public static function switchState(s:Dynamic, ?data:Dynamic):Void {
 		var st:flixel.FlxState = null;
 		if (Std.isOfType(s, String)) {
 			st = switch (Std.string(s).toLowerCase()) {
@@ -247,6 +250,9 @@ class Script {
 				case "story", "comingsoon": new states.ComingSoonState();
 				default: null;
 			}
+			// nao e um state nativo: tenta um script data/states/<nome>.hx do mod
+			if (st == null && Paths.exists("data/states/" + Std.string(s) + ".hx"))
+				st = new states.ModState(Std.string(s), data);
 		} else if (Std.isOfType(s, flixel.FlxState))
 			st = cast s;
 		if (st == null)
@@ -323,6 +329,8 @@ class Script {
 		g.set("Script", Script);
 		g.set("PlayState", states.PlayState);
 		g.set("TitleState", states.TitleState);
+		g.set("ModState", states.ModState);
+		g.set("ModSubState", states.ModSubState);
 		g.set("MainMenuState", states.MainMenuState);
 		g.set("FreeplayState", states.FreeplayState);
 		g.set("OptionsState", states.OptionsState);
