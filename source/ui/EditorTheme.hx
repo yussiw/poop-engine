@@ -10,22 +10,24 @@ import haxe.ui.containers.Box;
 
 /** Visual unico de todos os editores (HaxeUI). Mude as cores aqui e todos mudam juntos. */
 class EditorTheme {
-	public static inline var BG:Int = 0xFF101118;
-	public static inline var TEXT:Int = 0xFFE8EAF0;
-	public static inline var MUTED:Int = 0xFF8B90A0;
+	public static inline var BG:Int = 0xFF303030;
+	public static inline var TEXT:Int = 0xFFFFFFFF;
+	public static inline var MUTED:Int = 0xFFAAAAAA;
 	public static inline var DANGER:Int = 0xFFFF7B72;
+	public static inline var ACCENT:Int = 0xFFFFFFFF;
+	public static inline var LINE:Int = 0xFF000000;
 
 	static var ready:Bool = false;
 
 	static var CSS:String = "
-		.ed-btn { background-color: #272a38; background-color-end: #272a38; color: #e8eaf0; border: 1px solid #383c4f; border-radius: 5px; padding: 0px; }
-		.ed-btn:hover { background-color: #323647; background-color-end: #323647; border-color: #8b6cff; }
-		.ed-btn:down { background-color: #3b2f6b; background-color-end: #3b2f6b; }
-		.ed-primary, .ed-primary:hover, .ed-primary:down, .ed-active, .ed-active:hover, .ed-active:down { background-color: #8b6cff; background-color-end: #8b6cff; color: #ffffff; border-color: #a78fff; }
-		.ed-danger, .ed-danger:hover { color: #ff7b72; }
-		.ed-muted { color: #8b90a0; }
-		.ed-toggled, .ed-toggled:hover { background-color: #3b2f6b; background-color-end: #3b2f6b; border-color: #8b6cff; }
-		.ed-panel { background-color: #191b25; border: 1px solid #262938; border-radius: 10px; }
+		.ed-btn { background-color: #aaaaaa; background-color-end: #aaaaaa; color: #000000; border: 1px solid #000000; border-radius: 0px; padding: 0px; }
+		.ed-btn:hover { background-color: #ffffff; background-color-end: #ffffff; color: #000000; }
+		.ed-btn:down { background-color: #000000; background-color-end: #000000; color: #ffffff; }
+		.ed-primary, .ed-primary:hover, .ed-primary:down { background-color: #d8d8d8; background-color-end: #d8d8d8; color: #000000; border-color: #ffffff; }
+		.ed-active, .ed-active:hover, .ed-active:down, .ed-toggled, .ed-toggled:hover, .ed-toggled:down { background-color: #ffffff; background-color-end: #ffffff; color: #000000; }
+		.ed-muted, .ed-muted:hover, .ed-muted:down { background-color: #1c1c1c; background-color-end: #1c1c1c; color: #ffffff; }
+		.ed-danger, .ed-danger:hover, .ed-danger:down { background-color: #cc2222; background-color-end: #cc2222; color: #ffffff; }
+		.ed-panel { background-color: #000000; background-opacity: 0.6; border: 1px solid #000000; border-radius: 0px; }
 	";
 
 	/** Chame no inicio do create() de cada editor, antes de criar qualquer coisa. */
