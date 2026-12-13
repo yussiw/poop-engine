@@ -43,7 +43,7 @@ class MiniUi {
 	}
 
 	public function add(x:Float, y:Float, w:Float, h:Float, label:String, ?cb:Void->Void, rep:Bool = false, grp:Int = -1, tab:Int = 0):MiniBtn {
-		var fs = Std.int(Math.min(16, h * 0.47));
+		var fs = EditorTheme.fontSize(Std.int(Math.min(16, h * 0.47)));
 		var button = EditorTheme.button(x, y, w, h, "", fs);
 		// sem callback = so mostra um valor
 		if (cb == null)
