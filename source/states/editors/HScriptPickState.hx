@@ -54,13 +54,13 @@ class HScriptPickState extends FlxState {
 
 		var mod = Paths.currentMod();
 		var top = new FlxText(16, 12, FlxG.width - 32, "HScript Editor - Mod: " + (mod == "" ? "(base)" : mod), 22);
-		top.setFormat(Paths.font("ui.ttf"), 22, FlxColor.WHITE, FlxTextAlign.LEFT);
-		top.antialiasing = Options.antialiasing;
+		top.setFormat(flixel.system.FlxAssets.FONT_DEFAULT, EditorTheme.fontSize(22), FlxColor.WHITE, FlxTextAlign.LEFT);
+		top.antialiasing = false;
 		add(top);
 
 		var hint = new FlxText(16, 0, FlxG.width - 32, "", 16);
-		hint.setFormat(Paths.font("ui.ttf"), 16, mod == "" ? 0xFFFFE066 : FlxColor.WHITE, FlxTextAlign.LEFT);
-		hint.antialiasing = Options.antialiasing;
+		hint.setFormat(flixel.system.FlxAssets.FONT_DEFAULT, EditorTheme.fontSize(16), mod == "" ? 0xFFFFE066 : FlxColor.WHITE, FlxTextAlign.LEFT);
+		hint.antialiasing = false;
 		hint.text = (names.length == 0 ? "Nenhuma musica encontrada.\n" : "")
 			+ (mod == "" ? "Atencao: nenhum mod ativo, entao nao da pra salvar. Escolha um mod no menu principal (deslize pra esquerda).\n" : "")
 			+ "Cima/baixo: escolher | Toque no selecionado: abrir | Direita: voltar";
