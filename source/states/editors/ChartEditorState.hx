@@ -48,7 +48,18 @@ typedef EdBtn = {
 	act:Bool,
 	on:Bool
 };
-typedef EdTabText = {t:FlxText, tab:Int};
+typedef EdTabText = {t:FlxSprite, tab:Int};
+
+class EdTabs {
+	public static inline var SONG:Int = 0;
+	public static inline var SECTION:Int = 1;
+	public static inline var EVENTS:Int = 2;
+	public static inline var CAST:Int = 3;
+	public static inline var NOTE:Int = 5;
+	public static inline var CHARTING:Int = 6;
+	public static final ORDER:Array<Int> = [6, 3, 2, 5, 1, 0];
+	public static final NAMES:Array<String> = ["Charting", "Cast", "Events", "Note", "Section", "Song"];
+}
 typedef EdPool = {arr:Array<FlxSprite>, grp:FlxTypedGroup<FlxSprite>, n:Int};
 typedef EdSnap = {notes:Array<EdNote>, must:Array<Bool>, events:Array<EdEvent>, slots:Array<EdSlot>};
 typedef EdExtra = {step:Float, arr:Array<Dynamic>};
@@ -65,27 +76,27 @@ class ChartEditorState extends FlxState {
 
 	static inline var CELL:Int = 44;
 	static inline var CAMW:Int = 36;
-	static inline var CX:Int = 640;
-	static inline var GY0:Int = 56;
-	static inline var GH:Int = 602;
+	static inline var CX:Int = 520;
+	static inline var GY0:Int = 32;
+	static inline var GH:Int = 656;
 	static inline var PH:Int = 176;
 	static inline var STEPS:Int = 16;
 	static inline var LX:Int = 8;
-	static inline var LW:Int = 214;
-	static inline var RX:Int = 1016;
-	static inline var RW:Int = 252;
-	static inline var SEEK_X:Int = 970;
+	static inline var LW:Int = 134;
+	static inline var RX:Int = 892;
+	static inline var RW:Int = 368;
+	static inline var SEEK_X:Int = 840;
 	static inline var SEEK_W:Int = 26;
 	static inline var EVW:Int = 34;
-	static inline var C_BG:Int = 0xFF101118;
-	static inline var C_PANEL:Int = 0xFF191B25;
-	static inline var C_BTN:Int = 0xFF272A38;
-	static inline var C_ACCENT:Int = 0xFF8B6CFF;
-	static inline var C_ACCENT_DIM:Int = 0xFF3B2F6B;
-	static inline var C_TEXT:Int = 0xFFE8EAF0;
-	static inline var C_MUTED:Int = 0xFF8B90A0;
+	static inline var C_BG:Int = 0xFF303030;
+	static inline var C_PANEL:Int = 0xFF000000;
+	static inline var C_BTN:Int = 0xFFAAAAAA;
+	static inline var C_ACCENT:Int = 0xFFFFFFFF;
+	static inline var C_ACCENT_DIM:Int = 0xFF1C1C1C;
+	static inline var C_TEXT:Int = 0xFFFFFFFF;
+	static inline var C_MUTED:Int = 0xFFAAAAAA;
 	static inline var C_DANGER:Int = 0xFFFF7B72;
-	static inline var C_SEL:Int = 0x66FFD84D;
+	static inline var C_SEL:Int = 0x8800CFFF;
 
 	static final LANE_COLORS:Array<Int> = [0xFFC24B99, 0xFF00FFFF, 0xFF12FA05, 0xFFF9393F];
 	static final SLOT_COLORS:Array<Int> = [0xFFFF7B72, 0xFF4C8DFF, 0xFFFFD84D, 0xFF3FB950, 0xFFD2A8FF, 0xFFFFA657, 0xFF39C5CF, 0xFFF778BA];
@@ -184,6 +195,9 @@ class ChartEditorState extends FlxState {
 	var zoomBtn:EdBtn;
 	var toolBtns:Array<EdBtn> = [];
 	var tabBtns:Array<EdBtn> = [];
+	var menuOpen:Int = -1;
+	var menuHeads:Array<EdBtn> = [];
+	var menuBoxes:Array<haxe.ui.containers.Box> = [];
 	var metroBtn:EdBtn;
 	var hitBtn:EdBtn;
 	var voicesBtn:EdBtn;
@@ -254,7 +268,7 @@ class ChartEditorState extends FlxState {
 			heads.push([]);
 			headN.push(0);
 		}
-		playLine = new FlxSprite(0, PH - 1).makeGraphic(1, 2, 0xFFFFFFFF);
+		playLine = new FlxSprite(0, PH - 1).makeGraphic(1, 2, 0xFFE02020);
 		playLine.alpha = 0.8;
 		add(playLine);
 		boxSpr = new FlxSprite(0, 0).makeGraphic(1, 1, 0xFFFFFFFF);
@@ -456,8 +470,8 @@ class ChartEditorState extends FlxState {
 		}
 		for (i in 0...2) {
 			var c = gx + (i * 4 + 2) * cw;
-			hdrIcons[i].setPosition(c - 46, 30);
-			hdrLbls[i].setPosition(c - 18, 34);
+			hdrIcons[i].setPosition(c - 46, GY0 + 6);
+			hdrLbls[i].setPosition(c - 18, GY0 + 10);
 		}
 		playLine.setGraphicSize(CAMW + 8 * cw, 2);
 		playLine.updateHitbox();
@@ -537,19 +551,25 @@ class ChartEditorState extends FlxState {
 		var botStep = cs + (GY0 + GH - PH) / sh;
 		var gw = 8 * cw;
 		poolBegin(bgPool);
-		var b0 = Math.floor(topStep / 4);
-		var b1 = Math.ceil(botStep / 4);
-		for (b in b0...(b1 + 1)) {
-			var col = b < 0 ? 0xFF090A0D : ((b % 2 == 0) ? 0xFF1B1D24 : 0xFF171920);
-			poolRect(bgPool, gx, yOfStep(b * 4), gw, 4 * sh, col);
+		var r0 = Math.floor(topStep);
+		var r1 = Math.ceil(botStep);
+		var curSecNow = curSection();
+		for (r in r0...(r1 + 1)) {
+			var ry = yOfStep(r);
+			var inCur = Math.floor(r / STEPS) == curSecNow;
+			for (c in 0...8) {
+				var odd = ((r + c) % 2) == 0;
+				var col:Int = r < 0 ? 0xFF1A1A1A : (inCur ? (odd ? 0xFFDFDFDF : 0xFFBFBFBF) : (odd ? 0xFF5F5F5F : 0xFF4A4A4A));
+				poolRect(bgPool, gx + c * cw, ry, cw, sh, col);
+			}
 		}
 		poolEnd(bgPool);
 		poolBegin(linePool);
 		for (i in 0...9) {
 			if (i == 4)
-				poolRect(linePool, gx + i * cw - 1, GY0 - 40, 2, GH + 80, 0xFF6B7084);
+				poolRect(linePool, gx + i * cw - 1, GY0 - 40, 2, GH + 80, 0xFF000000);
 			else
-				poolRect(linePool, gx + i * cw, GY0 - 40, 1, GH + 80, 0xFF2B2E3A);
+				poolRect(linePool, gx + i * cw, GY0 - 40, 1, GH + 80, 0x33000000);
 		}
 		var s0 = Math.floor(topStep);
 		var s1 = Math.ceil(botStep);
@@ -558,11 +578,11 @@ class ChartEditorState extends FlxState {
 				continue;
 			var y = yOfStep(i);
 			if (i % STEPS == 0)
-				poolRect(linePool, gx, y - 1, gw, 2, 0xFFB8BCD0);
+				poolRect(linePool, gx, y - 1, gw, 2, 0xFF000000);
 			else if (i % 4 == 0)
-				poolRect(linePool, gx, y, gw, 1, 0xFF4A4E60);
+				poolRect(linePool, gx, y, gw, 1, 0x66000000);
 			else
-				poolRect(linePool, gx, y, gw, 1, 0xFF2B2E3A);
+				poolRect(linePool, gx, y, gw, 1, 0x22000000);
 		}
 		var ss = snapStep();
 		if (Math.abs(ss - 1) > 0.001) {
@@ -588,7 +608,7 @@ class ChartEditorState extends FlxState {
 			var h = STEPS * sh;
 			poolRect(camPool, gx - CAMW + 2, y + 2, CAMW - 4, h - 4, m ? 0xFF223F66 : 0xFF5A2A45);
 			var t = getCamText();
-			t.text = (s + 1) + "\n" + (m ? "JOG" : "OPO");
+			t.text = (s + 1) + "\n" + (m ? "BF" : "OPP");
 			var ty = Math.max(y + 6, GY0 + 6);
 			ty = Math.min(ty, y + h - 32);
 			t.setPosition(gx - CAMW, ty);
@@ -731,48 +751,68 @@ class ChartEditorState extends FlxState {
 		return (cj != null && cj.icon != null) ? Std.string(cj.icon) : "face";
 	}
 	function buildUi():Void {
-		panel(0, 0, FlxG.width, GY0, 0xFF22242D);
-		panel(0, GY0 + GH, FlxG.width, FlxG.height - GY0 - GH, 0xFF22242D);
-		add(EditorTheme.panel(0, GY0, 230, GH));
-		add(EditorTheme.panel(1006, GY0, 274, GH));
+		// ---------- molduras: barra de cima/baixo e as duas caixas da direita (como a Psych) ----------
+		panel(0, 0, FlxG.width, GY0, 0x99000000);
+		panel(0, GY0 + GH, FlxG.width, FlxG.height - GY0 - GH, 0x99000000);
+		add(EditorTheme.panel(RX - 12, 68, RW + 24, 432));
+		add(EditorTheme.panel(RX - 12, 510, RW + 24, 170));
+		panel(RX - 12, 510, RW + 24, 22, 0xFFFFFFFF);
+		label(RX, 514, 200, 12, 0xFF000000, FlxTextAlign.LEFT).text = "Information";
 
-		mk(8, 4, 50, 24, "Back", leave);
-		mk(62, 4, 50, 24, "Save", function() {
+		function header(x:Float, y:Float, w:Float, text:String, tab:Int = -1):Void
+			label(x, y, w, 12, C_TEXT, FlxTextAlign.LEFT, tab).text = text;
+
+		// ---------- menu File / Edit / View ----------
+		var mn = ["File", "Edit", "View"];
+		var mxs = [8.0, 72.0, 136.0];
+		var hasDiff = Song.difficulties(songId).length > 1;
+		var mcnt = [3, 5, hasDiff ? 5 : 4];
+		menuHeads = [];
+		for (i in 0...3) {
+			var mi = i;
+			menuHeads.push(mk(mxs[i], 4, 60, 24, mn[i], function() setMenu(menuOpen == mi ? -1 : mi), 3));
+		}
+		menuBoxes = [];
+		for (i in 0...3) {
+			var mb = EditorTheme.panel(mxs[i], GY0, 170, mcnt[i] * 26 + 10);
+			mb.hidden = true;
+			add(mb);
+			menuBoxes.push(mb);
+		}
+		function item(m:Int, i:Int, text:String, act:Void->Void, ?en:Void->Bool):Void {
+			var b = mk(mxs[m] + 4, GY0 + 4 + i * 26, 162, 24, text, function() {
+				setMenu(-1);
+				act();
+			}, 0, 13, 100 + m);
+			if (en != null)
+				enableWhen(b, en);
+		}
+		item(0, 0, "Save", function() {
 			save();
 		});
-		enableWhen(mk(124, 4, 50, 24, "Undo", undo), function() return undoS.length > 0);
-		enableWhen(mk(178, 4, 50, 24, "Redo", redo), function() return redoS.length > 0);
-		enableWhen(mk(240, 4, 50, 24, "Copy", copySel), function() return sel.length > 0);
-		enableWhen(mk(294, 4, 50, 24, "Paste", pasteSel), function() return clip.length > 0);
-		enableWhen(mk(348, 4, 56, 24, "Delete", deleteSel, 2), function() return sel.length > 0);
-		var tn = ["Note", "Select", "Box"];
-		for (i in 0...3) {
-			var ti = i;
-			toolBtns.push(mk(416 + i * 56, 4, 52, 24, tn[i], function() setTool(ti), 3));
-		}
-		mk(596, 4, 24, 24, "‹", function() changeQuant(-1));
-		snapBtn = mk(622, 4, 76, 24, "", function() changeQuant(1));
-		mk(700, 4, 24, 24, "›", function() changeQuant(1));
-		mk(736, 4, 24, 24, "−", function() changeZoom(-1));
-		zoomBtn = mk(762, 4, 84, 24, "", function() setZoom(1));
-		mk(848, 4, 24, 24, "+", function() changeZoom(1));
-		var mv = ["↑", "↓", "←", "→"];
-		for (i in 0...4) {
-			var mi = i;
-			enableWhen(mk(884 + i * 26, 4, 24, 24, mv[i], function() {
-				if (mi == 0)
-					moveSel(-snapStep(), 0);
-				else if (mi == 1)
-					moveSel(snapStep(), 0);
-				else
-					moveSel(0, mi == 2 ? -1 : 1);
-			}), function() return sel.length > 0);
-		}
-		if (Song.difficulties(songId).length > 1)
-			mk(1096, 4, 96, 24, diff.toUpperCase() + "  ▸", nextDiff);
+		item(0, 1, "Test song", testSong);
+		item(0, 2, "Back", leave);
+		item(1, 0, "Undo", undo, function() return undoS.length > 0);
+		item(1, 1, "Redo", redo, function() return redoS.length > 0);
+		item(1, 2, "Copy", copySel, function() return sel.length > 0);
+		item(1, 3, "Paste", pasteSel, function() return clip.length > 0);
+		item(1, 4, "Delete", deleteSel, function() return sel.length > 0);
+		item(2, 0, "Zoom in", function() changeZoom(1));
+		item(2, 1, "Zoom out", function() changeZoom(-1));
+		item(2, 2, "Snap finer", function() changeQuant(1));
+		item(2, 3, "Snap coarser", function() changeQuant(-1));
+		if (hasDiff)
+			item(2, 4, "Difficulty: " + diff.toUpperCase(), nextDiff);
+
+		// ---------- barra de cima ----------
+		enableWhen(mk(212, 4, 50, 24, "Undo", undo), function() return undoS.length > 0);
+		enableWhen(mk(266, 4, 50, 24, "Redo", redo), function() return redoS.length > 0);
+		titleTxt = label(336, 9, 360, 13, C_TEXT, FlxTextAlign.LEFT);
+		modTxt = label(700, 11, 420, 11, C_MUTED, FlxTextAlign.RIGHT);
+		mk(1136, 4, 60, 24, "Save", function() {
+			save();
+		});
 		mk(1200, 4, 72, 24, "Test", testSong, 1);
-		titleTxt = label(8, 32, 230, 13, C_TEXT, FlxTextAlign.LEFT);
-		modTxt = label(1016, 34, 256, 11, C_MUTED, FlxTextAlign.RIGHT);
 		var names = ["Opponent", "Player"];
 		var ids = [slots[0].id, slots[1].id];
 		for (i in 0...2) {
@@ -786,57 +826,104 @@ class ChartEditorState extends FlxState {
 			hdrLbls.push(l);
 		}
 
-		// esquerda: musica, secao e audio
-		label(LX, 64, LW, 11, C_MUTED, FlxTextAlign.LEFT).text = "SONG · BPM";
-		bpmTxt = label(LX, 80, LW, 18, C_TEXT, FlxTextAlign.LEFT);
-		var bd = [-10, -1, 1, 10];
-		var bl = ["−10", "−1", "+1", "+10"];
-		for (i in 0...4) {
-			var v = bd[i];
-			mk(LX + i * 55, 106, 49, 24, bl[i], function() changeBpm(v));
+		// ---------- barra de baixo: reproducao ----------
+		var ty = GY0 + GH + 4;
+		mk(8, ty, 50, 24, "Start", function() navTo(0));
+		mk(62, ty, 44, 24, "‹‹", function() navSection(-1));
+		playBtn = mk(110, ty, 80, 24, "Play", togglePlay, 1);
+		mk(194, ty, 44, 24, "››", function() navSection(1));
+		timeTxt = label(252, ty + 5, 200, 14, C_TEXT, FlxTextAlign.LEFT);
+		statusTxt = label(470, ty + 6, 790, 12, C_MUTED, FlxTextAlign.LEFT);
+
+		// ---------- caixa com abas (direita) ----------
+		tabBtns = [];
+		for (i in 0...6) {
+			var tid = EdTabs.ORDER[i];
+			var tb = mk(RX - 12 + i * 65, 68, 63, 24, EdTabs.NAMES[i], function() setRightTab(tid), 3);
+			tb.ui.customStyle.fontSize = 12;
+			tb.ui.invalidateComponentStyle();
+			tabBtns.push(tb);
 		}
-		label(LX, 140, LW, 11, C_MUTED, FlxTextAlign.LEFT).text = "SCROLL SPEED";
-		speedTxt = label(LX, 156, 90, 18, C_TEXT, FlxTextAlign.LEFT);
-		mk(LX + 110, 156, 49, 24, "−", function() changeSpeed(-0.1));
-		mk(LX + 165, 156, 49, 24, "+", function() changeSpeed(0.1));
-		label(LX, 196, LW, 11, C_MUTED, FlxTextAlign.LEFT).text = "SECTION";
-		focusBtn = mk(LX, 212, LW, 24, "", toggleFocusHere);
-		enableWhen(mk(LX, 240, LW, 24, "Copy previous section", copyPrev), function() return curSection() > 0);
-		mk(LX, 268, 104, 24, "Select", selectSection);
-		mk(LX + 110, 268, 104, 24, "Clear", clearSection, 2);
-		label(LX, 306, LW, 11, C_MUTED, FlxTextAlign.LEFT).text = "AUDIO";
-		instBtn = mk(LX, 322, LW, 24, "", function() {
+		infoTxt = label(RX, 542, RW, 13, C_TEXT, FlxTextAlign.LEFT);
+
+		// aba CHARTING
+		header(RX, 104, RW, "Tool:", EdTabs.CHARTING);
+		var tn = ["Note", "Select", "Box"];
+		var w3 = (RW - 12) / 3;
+		for (i in 0...3) {
+			var ti = i;
+			toolBtns.push(mk(RX + i * (w3 + 6), 122, w3, 28, tn[i], function() setTool(ti), 3, 13, EdTabs.CHARTING));
+		}
+		header(RX, 162, RW, "Snap:", EdTabs.CHARTING);
+		snapBtn = triRow(180, EdTabs.CHARTING, function() changeQuant(-1), function() changeQuant(1));
+		header(RX, 218, RW, "Zoom:", EdTabs.CHARTING);
+		zoomBtn = triRow(236, EdTabs.CHARTING, function() changeZoom(-1), function() changeZoom(1));
+		header(RX, 274, RW, "Audio:", EdTabs.CHARTING);
+		var hw = (RW - 6) / 2;
+		instBtn = mk(RX, 292, hw, 28, "", function() {
 			instOn = !instOn;
 			applyVolumes();
-		}, 4);
-		voicesBtn = mk(LX, 350, LW, 24, "", function() {
+		}, 4, 13, EdTabs.CHARTING);
+		voicesBtn = mk(RX + hw + 6, 292, hw, 28, "", function() {
 			voicesOn = !voicesOn;
 			applyVolumes();
-		}, 4);
-		metroBtn = mk(LX, 378, LW, 24, "", function() {
+		}, 4, 13, EdTabs.CHARTING);
+		metroBtn = mk(RX, 326, hw, 28, "", function() {
 			metroOn = !metroOn;
-		}, 4);
-		hitBtn = mk(LX, 406, LW, 24, "", function() {
+		}, 4, 13, EdTabs.CHARTING);
+		hitBtn = mk(RX + hw + 6, 326, hw, 28, "", function() {
 			hitOn = !hitOn;
-		}, 4);
+		}, 4, 13, EdTabs.CHARTING);
 
-		// direita: abas
-		tabBtns = [];
-		var tabNames = ["Events", "Cast"];
-		for (i in 0...2) {
-			var ti = i + 2;
-			tabBtns.push(mk(RX + i * 128, 68, 124, 24, tabNames[i], function() setRightTab(ti), 3));
+		// aba SONG
+		header(RX, 104, RW, "BPM:", EdTabs.SONG);
+		bpmTxt = label(RX, 122, 120, 18, C_TEXT, FlxTextAlign.LEFT, EdTabs.SONG);
+		var bd = [-10, -1, 1, 10];
+		var bl = ["−10", "−1", "+1", "+10"];
+		var bw = (RW - 18) / 4;
+		for (i in 0...4) {
+			var v = bd[i];
+			mk(RX + i * (bw + 6), 148, bw, 28, bl[i], function() changeBpm(v), 0, 13, EdTabs.SONG);
+		}
+		header(RX, 192, RW, "Scroll speed:", EdTabs.SONG);
+		speedTxt = label(RX, 210, 120, 18, C_TEXT, FlxTextAlign.LEFT, EdTabs.SONG);
+		mk(RX, 236, hw, 28, "−", function() changeSpeed(-0.1), 0, 13, EdTabs.SONG);
+		mk(RX + hw + 6, 236, hw, 28, "+", function() changeSpeed(0.1), 0, 13, EdTabs.SONG);
+		if (hasDiff) {
+			header(RX, 280, RW, "Difficulty:", EdTabs.SONG);
+			mk(RX, 298, RW, 28, diff.toUpperCase() + "  ▸", nextDiff, 0, 13, EdTabs.SONG);
 		}
 
-		// transporte
-		var ty = GY0 + GH + 8;
-		mk(8, ty, 50, 26, "Start", function() navTo(0));
-		mk(62, ty, 44, 26, "‹‹", function() navSection(-1));
-		playBtn = mk(110, ty, 84, 26, "Play", togglePlay, 1);
-		mk(198, ty, 44, 26, "››", function() navSection(1));
-		timeTxt = label(256, ty + 3, 220, 15, C_TEXT, FlxTextAlign.LEFT);
-		infoTxt = label(490, ty, 500, 11, C_MUTED, FlxTextAlign.LEFT);
+		// aba SECTION
+		header(RX, 104, RW, "Camera focus:", EdTabs.SECTION);
+		focusBtn = mk(RX, 122, RW, 28, "", toggleFocusHere, 0, 13, EdTabs.SECTION);
+		header(RX, 162, RW, "Copy:", EdTabs.SECTION);
+		enableWhen(mk(RX, 180, RW, 28, "Copy previous section", copyPrev, 0, 13, EdTabs.SECTION), function() return curSection() > 0);
+		header(RX, 220, RW, "This section:", EdTabs.SECTION);
+		mk(RX, 238, hw, 28, "Select all", selectSection, 0, 13, EdTabs.SECTION);
+		mk(RX + hw + 6, 238, hw, 28, "Clear", clearSection, 2, 13, EdTabs.SECTION);
 
+		// aba NOTE
+		header(RX, 104, RW, "Clipboard:", EdTabs.NOTE);
+		enableWhen(mk(RX, 122, w3, 28, "Copy", copySel, 0, 13, EdTabs.NOTE), function() return sel.length > 0);
+		enableWhen(mk(RX + w3 + 6, 122, w3, 28, "Paste", pasteSel, 0, 13, EdTabs.NOTE), function() return clip.length > 0);
+		enableWhen(mk(RX + 2 * (w3 + 6), 122, w3, 28, "Delete", deleteSel, 2, 13, EdTabs.NOTE), function() return sel.length > 0);
+		header(RX, 162, RW, "Move selection:", EdTabs.NOTE);
+		var mv = ["↑", "↓", "←", "→"];
+		for (i in 0...4) {
+			var mi = i;
+			enableWhen(mk(RX + i * (bw + 6), 180, bw, 28, mv[i], function() {
+				if (mi == 0)
+					moveSel(-snapStep(), 0);
+				else if (mi == 1)
+					moveSel(snapStep(), 0);
+				else
+					moveSel(0, mi == 2 ? -1 : 1);
+			}, 0, 15, EdTabs.NOTE), function() return sel.length > 0);
+		}
+		label(RX, 220, RW, 11, C_MUTED, FlxTextAlign.LEFT, EdTabs.NOTE).text = "Up/Down moves by the current snap, Left/Right changes column.";
+
+		// abas EVENTS e CAST (conteudo original)
 		evInfoTxt = label(RX, 104, RW, 12, C_TEXT, FlxTextAlign.LEFT, 2);
 		var hasEv = function() return selEv != null;
 		mk(RX, 142, 64, 28, "‹ Ev.", function() evNav(-1), 0, 13, 2);
@@ -870,15 +957,14 @@ class ChartEditorState extends FlxState {
 		mk(RX, 410, RW, 28, "Assign to section", function() assignNotes(notesInSection(curSection()), selSlot), 0, 13, 3);
 		enableWhen(mk(RX, 442, RW, 28, "Reset selection", function() assignNotes(sel, -1), 0, 13, 3), function() return sel.length > 0);
 		label(RX, 478, RW, 11, C_MUTED, FlxTextAlign.LEFT, 3).text = "Unassigned notes use the side's Player/Opponent.";
-		setRightTab(rightTab < 2 ? 2 : rightTab);
+		setRightTab(rightTab);
+		setMenu(-1);
 
 		mini = new FlxSprite(SEEK_X, GY0).makeGraphic(SEEK_W, GH, C_PANEL, true);
 		add(mini);
 		viewMark = new FlxSprite(SEEK_X, GY0).makeGraphic(1, 1, 0xFFFFFFFF);
 		viewMark.alpha = 0.3;
 		add(viewMark);
-
-		statusTxt = label(8, 702, 1248, 12, C_MUTED, FlxTextAlign.LEFT);
 	}
 
 	override function destroy():Void {
@@ -886,15 +972,24 @@ class ChartEditorState extends FlxState {
 		super.destroy();
 	}
 
+	function setMenu(m:Int):Void {
+		menuOpen = m;
+		for (b in btns)
+			if (b.tab >= 100)
+				b.on = b.tab == 100 + m;
+		for (i in 0...menuBoxes.length)
+			menuBoxes[i].hidden = i != m;
+	}
+
 	function setRightTab(i:Int):Void {
 		rightTab = i;
 		for (b in btns)
-			if (b.tab >= 0)
+			if (b.tab >= 0 && b.tab < 100)
 				b.on = b.tab == i;
 		for (t in tabTexts)
 			t.t.visible = t.tab == i;
 		if (slotSwatch != null)
-			slotSwatch.visible = i == 3;
+			slotSwatch.visible = i == EdTabs.CAST;
 	}
 
 	function playSnd(snd:Sound, vol:Float):Void {
@@ -945,8 +1040,8 @@ class ChartEditorState extends FlxState {
 		titleTxt.text = shortName(songName, 30) + (dirty ? "  ●" : "");
 		modTxt.text = (mod == "" ? "No mod (cannot save)" : "Mod: " + mod) + "  ·  " + songId;
 		timeTxt.text = fmtTime(curT) + " / " + fmtTime(songLenMs);
-		infoTxt.text = "Step " + Math.floor(curStep()) + "  ·  Beat " + Math.floor(curStep() / 4) + "  ·  Section " + (sec + 1) + "\n" + "Notes " + notes.length
-			+ (sel.length > 0 ? "  ·  " + sel.length + " selected" : "");
+		infoTxt.text = "Step  " + Math.floor(curStep()) + "\nBeat  " + Math.floor(curStep() / 4) + "\nSection  " + (sec + 1) + "\nBPM  " + (Math.round(bpm * 100) / 100) + "\nNotes  " + notes.length
+			+ (sel.length > 0 ? "\nSelected  " + sel.length : "");
 		bpmTxt.text = Std.string(Math.round(bpm * 100) / 100);
 		speedTxt.text = Std.string(Math.round(speed * 10) / 10);
 		snapBtn.ui.text = "Snap 1/" + QUANTS[quantIdx];
@@ -964,7 +1059,9 @@ class ChartEditorState extends FlxState {
 		for (i in 0...toolBtns.length)
 			toolBtns[i].act = tool == i;
 		for (i in 0...tabBtns.length)
-			tabBtns[i].act = rightTab == i + 2;
+			tabBtns[i].act = rightTab == EdTabs.ORDER[i];
+		for (i in 0...menuHeads.length)
+			menuHeads[i].act = menuOpen == i;
 		var ed = selEv != null ? EventDefs.get(selEv.name) : null;
 		var ef1 = ed != null ? ed.f1 : null;
 		var ef2 = ed != null ? ed.f2 : null;
@@ -1344,6 +1441,13 @@ class ChartEditorState extends FlxState {
 					gKind = 1;
 					break;
 				}
+			if (menuOpen >= 0) {
+				if (pressedBtn == null) {
+					setMenu(-1);
+					gKind = 9;
+				} else if (pressedBtn.tab < 100 && menuHeads.indexOf(pressedBtn) < 0)
+					setMenu(-1);
+			}
 			if (gKind == 0 && px >= SEEK_X && py >= GY0 && py < GY0 + GH) {
 				gKind = 2;
 				seekResume = playing;
