@@ -232,7 +232,10 @@ class ChartEditorState extends FlxState {
 		hitSnd = Paths.sfx("menu/volume");
 		metroSnd = Paths.sfx("tick");
 
-		var bg = new FlxSprite(0, 0).makeGraphic(FlxG.width, FlxG.height, C_BG, true);
+		var bg = new FlxSprite(0, 0, Paths.image("menus/menuBG"));
+		bg.setGraphicSize(FlxG.width, FlxG.height);
+		bg.updateHitbox();
+		bg.color = 0xFF2A2A2A; // bem escuro
 		add(bg);
 
 		var snd = Paths.audio(Song.audioPath(songId, "Inst"));
@@ -512,8 +515,8 @@ class ChartEditorState extends FlxState {
 		var t:FlxText;
 		if (camTextN >= camTexts.length) {
 			t = new FlxText(0, 0, CAMW, "", 11);
-			t.setFormat(Paths.font("ui.ttf"), 11, C_TEXT, FlxTextAlign.CENTER);
-			t.antialiasing = Options.antialiasing;
+			t.setFormat(flixel.system.FlxAssets.FONT_DEFAULT, EditorTheme.fontSize(11), C_TEXT, FlxTextAlign.CENTER);
+			t.antialiasing = false;
 			camTxtGrp.add(t);
 			camTexts.push(t);
 		} else
@@ -739,8 +742,8 @@ class ChartEditorState extends FlxState {
 	}
 	function label(x:Float, y:Float, w:Float, size:Int, color:Int, align:FlxTextAlign, tab:Int = -1):FlxText {
 		var t = new FlxText(x, y, w, "", size);
-		t.setFormat(Paths.font("ui.ttf"), size, color, align);
-		t.antialiasing = Options.antialiasing;
+		t.setFormat(flixel.system.FlxAssets.FONT_DEFAULT, EditorTheme.fontSize(size), color, align);
+		t.antialiasing = false;
 		add(t);
 		if (tab >= 0)
 			tabTexts.push({t: t, tab: tab});
@@ -840,7 +843,7 @@ class ChartEditorState extends FlxState {
 		for (i in 0...6) {
 			var tid = EdTabs.ORDER[i];
 			var tb = mk(RX - 12 + i * 65, 68, 63, 24, EdTabs.NAMES[i], function() setRightTab(tid), 3);
-			tb.ui.customStyle.fontSize = 12;
+			tb.ui.customStyle.fontSize = EditorTheme.fontSize(12);
 			tb.ui.invalidateComponentStyle();
 			tabBtns.push(tb);
 		}
@@ -1575,8 +1578,8 @@ class ChartEditorState extends FlxState {
 		var t:FlxText;
 		if (evTextN >= evTexts.length) {
 			t = new FlxText(0, 0, EVW, "", 10);
-			t.setFormat(Paths.font("ui.ttf"), 10, 0xFFFFFFFF, FlxTextAlign.CENTER);
-			t.antialiasing = Options.antialiasing;
+			t.setFormat(flixel.system.FlxAssets.FONT_DEFAULT, EditorTheme.fontSize(10), 0xFFFFFFFF, FlxTextAlign.CENTER);
+			t.antialiasing = false;
 			evTxtGrp.add(t);
 			evTexts.push(t);
 		} else
