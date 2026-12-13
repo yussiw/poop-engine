@@ -225,6 +225,14 @@ class TitleState extends FlxState {
 		if (transitioning)
 			return;
 
+		#if android
+		// na tela de titulo o voltar fecha o jogo (o Main bloqueia o comportamento padrao)
+		if (Controls.back) {
+			lime.system.System.exit(0);
+			return;
+		}
+		#end
+
 		if (Controls.accept || Controls.tap) {
 			if (!skippedIntro)
 				skipIntro();
