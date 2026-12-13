@@ -26,6 +26,11 @@ class Main extends Sprite {
 		states.TransitionSubState.init();
 		Shaders.init();
 		FlxG.autoPause = false;
+		#if android
+		// sem isso o Lime manda o app pra segundo plano ao soltar o botao voltar,
+		// mesmo que o state ja tenha tratado o Controls.back
+		FlxG.android.preventDefaultKeys = [flixel.input.android.FlxAndroidKey.BACK];
+		#end
 		FlxG.save.bind("poopengine");
 		trace("[Main] save ok");
 		Paths.init();
