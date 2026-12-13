@@ -20,6 +20,7 @@ import states.MainMenuState;
 import states.ModSelectState;
 import states.OptionsState;
 import states.PlayState;
+import states.TitleState;
 import states.TransitionSubState;
 import update.GitInfo;
 import update.Updates;
@@ -235,6 +236,7 @@ class Script {
 		var st:flixel.FlxState = null;
 		if (Std.isOfType(s, String)) {
 			st = switch (Std.string(s).toLowerCase()) {
+				case "title", "titlestate": new states.TitleState();
 				case "menu", "mainmenu": new states.MainMenuState();
 				case "freeplay": new states.FreeplayState();
 				case "options": new states.OptionsState();
@@ -320,6 +322,7 @@ class Script {
 		g.set("ShaderFilter", openfl.filters.ShaderFilter);
 		g.set("Script", Script);
 		g.set("PlayState", states.PlayState);
+		g.set("TitleState", states.TitleState);
 		g.set("MainMenuState", states.MainMenuState);
 		g.set("FreeplayState", states.FreeplayState);
 		g.set("OptionsState", states.OptionsState);

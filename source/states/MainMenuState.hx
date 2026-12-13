@@ -218,6 +218,12 @@ class MainMenuState extends FlxState {
 			FlxG.resetState();
 			return;
 		}
+		if (Controls.back) {
+			selected = true;
+			FlxG.sound.play(Paths.sfx("menu/cancel"), 0.7);
+			TransitionSubState.go(new TitleState());
+			return;
+		}
 		if (Controls.next)
 			changeItem(1);
 		if (Controls.prev)

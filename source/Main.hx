@@ -10,7 +10,7 @@ import ui.TouchCursor;
 import flixel.FlxG;
 import flixel.FlxGame;
 import openfl.display.Sprite;
-import states.MainMenuState;
+import states.TitleState;
 
 class Main extends Sprite {
 	static var instance:Main;
@@ -21,7 +21,7 @@ class Main extends Sprite {
 		instance = this;
 		CrashHandler.init();
 		trace("[Main] iniciando FlxGame");
-		addChild(new FlxGame(1280, 720, MainMenuState, 60, 60, true, false));
+		addChild(new FlxGame(1280, 720, TitleState, 60, 60, true, false));
 		trace("[Main] FlxGame ok");
 		states.TransitionSubState.init();
 		Shaders.init();
