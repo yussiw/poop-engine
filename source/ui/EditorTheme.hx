@@ -36,6 +36,7 @@ class EditorTheme {
 			return;
 		ready = true;
 		Toolkit.scale = 1;
+		Toolkit.scale = 1;
 		Toolkit.theme = "dark";
 		Toolkit.init();
 		Toolkit.styleSheet.parse(CSS);
