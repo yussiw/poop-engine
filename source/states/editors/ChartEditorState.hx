@@ -335,7 +335,9 @@ class ChartEditorState extends FlxState {
 		if (sideEvents != null && sideEvents.events != null)
 			rawEv = sideEvents.events;
 		var sideCamera:Dynamic = Paths.json('songs/$songId/camera.json');
-		if (sideCamera != null && sideCamera.events != null)
+		if (sideCamera != null && sideCamera.events != null) {
+			if (sideEvents == null || sideEvents.events == null)
+				rawEv = rawEv.filter(function(e:Dynamic) return !isCameraEventName(Std.string(e.e)));
 			for (ce in (cast sideCamera.events:Array<Dynamic>)) {
 				var cname = ce.name != null ? Std.string(ce.name) : Std.string(ce.e);
 				var ct:Float = ce.time != null ? ce.time : ce.t;
@@ -350,6 +352,7 @@ class ChartEditorState extends FlxState {
 				}
 				rawEv.push({t: ct, e: cname, v1: cv1, v2: cv2, params: ce.params});
 			}
+		}
 		var bs:Array<Dynamic> = rawEv.filter(function(e:Dynamic) return Std.string(e.e) == "Change BPM");
 		bs.sort(function(a:Dynamic, b:Dynamic) return a.t < b.t ? -1 : (a.t > b.t ? 1 : 0));
 		segS = [0];
