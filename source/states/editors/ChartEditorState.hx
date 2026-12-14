@@ -7,6 +7,7 @@ import backend.EventDefs;
 import backend.Options;
 import backend.Paths;
 import backend.Song;
+import backend.SongEvents;
 import objects.Character;
 import objects.HealthIcon;
 import objects.Note;
@@ -32,7 +33,7 @@ import sys.io.File;
 #end
 
 typedef EdNote = {step:Float, lane:Int, sus:Float, ch:Int};
-typedef EdEvent = {step:Float, name:String, v1:String, v2:String};
+typedef EdEvent = {step:Float, name:String, p:Array<Dynamic>};
 typedef EdSlot = {id:String, dx:Float, dy:Float};
 
 typedef EdBtn = {
@@ -55,10 +56,11 @@ class EdTabs {
 	public static inline var SECTION:Int = 1;
 	public static inline var EVENTS:Int = 2;
 	public static inline var CAST:Int = 3;
+	public static inline var CAMERA:Int = 4;
 	public static inline var NOTE:Int = 5;
 	public static inline var CHARTING:Int = 6;
-	public static final ORDER:Array<Int> = [6, 3, 2, 5, 1, 0];
-	public static final NAMES:Array<String> = ["Charting", "Cast", "Events", "Note", "Section", "Song"];
+	public static final ORDER:Array<Int> = [6, 3, 4, 2, 5, 1, 0];
+	public static final NAMES:Array<String> = ["Chart", "Cast", "Camera", "Events", "Note", "Section", "Song"];
 }
 typedef EdPool = {arr:Array<FlxSprite>, grp:FlxTypedGroup<FlxSprite>, n:Int};
 typedef EdSnap = {notes:Array<EdNote>, must:Array<Bool>, events:Array<EdEvent>, slots:Array<EdSlot>};
@@ -87,7 +89,7 @@ class ChartEditorState extends FlxState {
 	static inline var RW:Int = 368;
 	static inline var SEEK_X:Int = 840;
 	static inline var SEEK_W:Int = 26;
-	static inline var EVW:Int = 34;
+	static inline var EVW:Int = 25;
 	static inline var C_BG:Int = 0xFF303030;
 	static inline var C_PANEL:Int = 0xFF000000;
 	static inline var C_BTN:Int = 0xFFAAAAAA;
@@ -101,7 +103,8 @@ class ChartEditorState extends FlxState {
 	static final LANE_COLORS:Array<Int> = [0xFFC24B99, 0xFF00FFFF, 0xFF12FA05, 0xFFF9393F];
 	static final SLOT_COLORS:Array<Int> = [0xFFFF7B72, 0xFF4C8DFF, 0xFFFFD84D, 0xFF3FB950, 0xFFD2A8FF, 0xFFFFA657, 0xFF39C5CF, 0xFFF778BA];
 	static final QUANTS:Array<Int> = [4, 8, 12, 16, 24, 32, 48, 64];
-	static var lastEvType:String = "Camera Zoom";
+	static var lastCamType:String = "Camera Position";
+	static var lastEvType:String = "HUD Alpha";
 	static final ZOOMS:Array<Float> = [0.75, 1.0, 1.25, 1.5];
 	static final NUM_KEYS:Array<FlxKey> = [FlxKey.ONE, FlxKey.TWO, FlxKey.THREE, FlxKey.FOUR, FlxKey.FIVE, FlxKey.SIX, FlxKey.SEVEN, FlxKey.EIGHT];
 
@@ -124,11 +127,10 @@ class ChartEditorState extends FlxState {
 	var evTextN:Int = 0;
 	var evTxtGrp:FlxTypedGroup<FlxText>;
 	var evInfoTxt:FlxText;
-	var evL1:FlxText;
-	var evL2:FlxText;
 	var evTypeBtn:EdBtn;
-	var evV1:EdBtn;
-	var evV2:EdBtn;
+	var evRows:Array<EdBtn> = [];
+	var pickBtn:EdBtn;
+	var rowParts:Array<Array<EdBtn>> = [];
 	var slotBtn:EdBtn;
 	var charBtn:EdBtn;
 	var dxBtn:EdBtn;
@@ -327,31 +329,24 @@ class ChartEditorState extends FlxState {
 		selSlot = 0;
 		selEv = null;
 
-		var rawEv:Array<Dynamic> = songObj.events != null ? songObj.events : [];
-		var bs:Array<Dynamic> = rawEv.filter(function(e:Dynamic) return Std.string(e.e) == "Change BPM");
-		bs.sort(function(a:Dynamic, b:Dynamic) return a.t < b.t ? -1 : (a.t > b.t ? 1 : 0));
+		var loaded = isNew ? [] : SongEvents.load(songId, songObj, bpm);
 		segS = [0];
 		segMs = [0];
 		segB = [bpm];
-		for (e in bs) {
-			var nb = Std.parseFloat(Std.string(e.v1));
-			if (Math.isNaN(nb) || nb <= 0)
+		for (e in loaded) {
+			var nb = SongEvents.num(e.p[0], 0);
+			if (e.name != "Change BPM" || nb <= 0)
 				continue;
-			var et:Float = e.t;
 			var i = segS.length - 1;
-			if (et <= segMs[i])
+			if (e.t <= segMs[i])
 				segB[i] = nb;
 			else {
-				segS.push(segS[i] + (et - segMs[i]) * segB[i] / 15000);
-				segMs.push(et);
+				segS.push(segS[i] + (e.t - segMs[i]) * segB[i] / 15000);
+				segMs.push(e.t);
 				segB.push(nb);
 			}
 		}
-		events = [];
-		for (e in rawEv) {
-			var et2:Float = e.t;
-			events.push({step: stepOfMs(et2), name: Std.string(e.e), v1: e.v1 != null ? Std.string(e.v1) : "", v2: e.v2 != null ? Std.string(e.v2) : ""});
-		}
+		events = [for (e in loaded) {step: stepOfMs(e.t), name: e.name, p: e.p}];
 		sortEvents();
 
 		must = [];
@@ -409,7 +404,7 @@ class ChartEditorState extends FlxState {
 	}
 
 	function sortEvents():Void
-		events.sort(function(a:EdEvent, b:EdEvent) return a.step < b.step ? -1 : (a.step > b.step ? 1 : 0));
+		haxe.ds.ArraySort.sort(events, function(a:EdEvent, b:EdEvent) return a.step < b.step ? -1 : (a.step > b.step ? 1 : 0));
 
 	function rebuildSegs():Void {
 		segS = [0];
@@ -418,7 +413,7 @@ class ChartEditorState extends FlxState {
 		var bs = events.filter(function(e:EdEvent) return e.name == "Change BPM");
 		bs.sort(function(a:EdEvent, b:EdEvent) return a.step < b.step ? -1 : (a.step > b.step ? 1 : 0));
 		for (e in bs) {
-			var nb = Std.parseFloat(e.v1);
+			var nb = SongEvents.num(e.p[0], 0);
 			if (Math.isNaN(nb) || nb <= 0)
 				continue;
 			var i = segS.length - 1;
@@ -658,10 +653,11 @@ class ChartEditorState extends FlxState {
 		poolBegin(evPool);
 		evTextN = 0;
 		var ebh = Math.max(14, Math.min(cw - 4, 24));
-		var exx = gx + 8 * cw + 4;
 		var stacks:Map<Int, Int> = new Map();
 		for (ev in events) {
-			var ek = Math.round(ev.step * 100);
+			var strip = SongEvents.isCam(ev.name) ? 0 : 1;
+			var exx = stripX(strip);
+			var ek = Math.round(ev.step * 100) * 2 + strip;
 			var kk = stacks.exists(ek) ? stacks.get(ek) : 0;
 			stacks.set(ek, kk + 1);
 			var ey = yOfStep(ev.step) + kk * (ebh + 1);
@@ -842,8 +838,8 @@ class ChartEditorState extends FlxState {
 		tabBtns = [];
 		for (i in 0...6) {
 			var tid = EdTabs.ORDER[i];
-			var tb = mk(RX - 12 + i * 65, 68, 63, 24, EdTabs.NAMES[i], function() setRightTab(tid), 3);
-			tb.ui.customStyle.fontSize = EditorTheme.fontSize(12);
+			var tb = mk(RX - 12 + i * 56, 68, 55, 24, EdTabs.NAMES[i], function() setRightTab(tid), 3);
+			tb.ui.customStyle.fontSize = EditorTheme.fontSize(10);
 			tb.ui.invalidateComponentStyle();
 			tabBtns.push(tb);
 		}
@@ -927,22 +923,19 @@ class ChartEditorState extends FlxState {
 		label(RX, 220, RW, 11, C_MUTED, FlxTextAlign.LEFT, EdTabs.NOTE).text = "Up/Down moves by the current snap, Left/Right changes column.";
 
 		// abas EVENTS e CAST (conteudo original)
-		evInfoTxt = label(RX, 104, RW, 12, C_TEXT, FlxTextAlign.LEFT, 2);
+		evInfoTxt = label(RX, 100, RW, 11, C_TEXT, FlxTextAlign.LEFT, 2);
 		var hasEv = function() return selEv != null;
-		mk(RX, 142, 64, 28, "‹ Ev.", function() evNav(-1), 0, 13, 2);
-		mk(RX + 70, 142, 112, 28, "+ Add", function() addEventAt(snapRound(curStep())), 1, 14, 2);
-		mk(RX + 188, 142, 64, 28, "Ev. ›", function() evNav(1), 0, 13, 2);
-		label(RX, 178, RW, 11, C_MUTED, FlxTextAlign.LEFT, 2).text = "TYPE";
-		evTypeBtn = triRow(194, 2, function() evCycleType(-1), function() evCycleType(1), hasEv);
-		evL1 = label(RX, 230, RW, 11, C_MUTED, FlxTextAlign.LEFT, 2);
-		evV1 = evRow(246, 1);
-		evL2 = label(RX, 282, RW, 11, C_MUTED, FlxTextAlign.LEFT, 2);
-		evV2 = evRow(298, 2);
-		var half2 = (RW - 8) / 2;
-		enableWhen(mk(RX, 334, half2, 28, "Move ↑", function() evMove(-1), 0, 14, 2), hasEv);
-		enableWhen(mk(RX + half2 + 8, 334, half2, 28, "Move ↓", function() evMove(1), 0, 14, 2), hasEv);
-		enableWhen(mk(RX, 368, RW, 28, "Delete event", deleteEv, 2, 15, 2), hasEv);
-		label(RX, 406, RW, 11, C_MUTED, FlxTextAlign.LEFT, 2).text = "Click the right strip of the grid to select or create an event.";
+		mk(RX, 134, 64, 28, "‹ Ev.", function() evNav(-1), 0, 13, 2);
+		mk(RX + 70, 134, 112, 28, "+ Add", function() addEventAt(snapRound(curStep()), rightTab == EdTabs.CAMERA), 1, 14, 2);
+		mk(RX + 188, 134, 64, 28, "Ev. ›", function() evNav(1), 0, 13, 2);
+		pickBtn = enableWhen(mk(RX + 258, 134, RW - 258, 28, "Mirar", pickCamera, 1, 13, 2), canPick);
+		evTypeBtn = triRow(166, 2, function() evCycleType(-1), function() evCycleType(1), hasEv);
+		evRows = [for (i in 0...8) evRow(198 + i * 30, i)];
+		var third = (RW - 16) / 3;
+		enableWhen(mk(RX, 440, third, 28, "Move ↑", function() evMove(-1), 0, 14, 2), hasEv);
+		enableWhen(mk(RX + third + 8, 440, third, 28, "Move ↓", function() evMove(1), 0, 14, 2), hasEv);
+		enableWhen(mk(RX + 2 * (third + 8), 440, third, 28, "Apagar", deleteEv, 2, 14, 2), hasEv);
+		label(RX, 474, RW, 11, C_MUTED, FlxTextAlign.LEFT, 2).text = "Faixas à direita: 1ª câmera, 2ª outros eventos.";
 
 		label(RX, 104, RW, 11, C_MUTED, FlxTextAlign.LEFT, 3).text = "SLOT (color = note corner mark)";
 		slotSwatch = panel(RX + RW - 20, 103, 20, 12, 0xFFFFFFFF);
@@ -986,13 +979,17 @@ class ChartEditorState extends FlxState {
 
 	function setRightTab(i:Int):Void {
 		rightTab = i;
+		var shown = i == EdTabs.CAMERA ? EdTabs.EVENTS : i; // Camera usa os mesmos campos de Events
 		for (b in btns)
 			if (b.tab >= 0 && b.tab < 100)
-				b.on = b.tab == i;
+				b.on = b.tab == shown;
 		for (t in tabTexts)
-			t.t.visible = t.tab == i;
+			t.t.visible = t.tab == shown;
 		if (slotSwatch != null)
 			slotSwatch.visible = i == EdTabs.CAST;
+		if ((i == EdTabs.CAMERA || i == EdTabs.EVENTS) && selEv != null && SongEvents.isCam(selEv.name) != (i == EdTabs.CAMERA))
+			selEv = null;
+		needRedraw = true;
 	}
 
 	function playSnd(snd:Sound, vol:Float):Void {
@@ -1066,21 +1063,40 @@ class ChartEditorState extends FlxState {
 		for (i in 0...menuHeads.length)
 			menuHeads[i].act = menuOpen == i;
 		var ed = selEv != null ? EventDefs.get(selEv.name) : null;
-		var ef1 = ed != null ? ed.f1 : null;
-		var ef2 = ed != null ? ed.f2 : null;
-		evInfoTxt.text = selEv == null ? "No event selected.\nTotal: " + events.length : "Step " + (Math.round(selEv.step * 100) / 100) + "  ·  " + (ed != null ? ed.label : selEv.name) + "\nTotal: " + events.length;
-		evTypeBtn.ui.text = ed != null ? ed.label : "—";
-		evL1.text = ef1 != null ? ef1.label : "";
-		evL2.text = ef2 != null ? ef2.label : "";
-		evV1.ui.text = ef1 != null ? selEv.v1 : "—";
-		evV2.ui.text = ef2 != null ? selEv.v2 : "—";
+		var camTab = rightTab == EdTabs.CAMERA;
+		var total = 0;
+		for (e in events)
+			if (SongEvents.isCam(e.name) == camTab)
+				total++;
+		var file = camTab ? "camera.json" : "events.json";
+		evInfoTxt.text = (selEv == null ? "Nenhum evento selecionado." : "Step " + (Math.round(selEv.step * 100) / 100) + "  ·  " + (ed != null ? ed.label : selEv.name))
+			+ "\n" + file + ": " + total;
+		evTypeBtn.ui.text = selEv == null ? "—" : (ed != null ? ed.label : selEv.name);
+		for (i in 0...evRows.length) {
+			var f = evFieldOf(i);
+			var val = "—";
+			if (f != null) {
+				var v:Dynamic = selEv.p[i];
+				val = f.label + ": " + (v == null ? "—" : f.kind == 3 ? (v == true || v == "true" ? "sim" : "não") : Std.string(v));
+			}
+			evRows[i].ui.text = val;
+			evRows[i].act = true;
+		}
 		slotBtn.ui.text = "Slot " + selSlot + ": " + slotName(selSlot);
 		charBtn.ui.text = slots[selSlot].id;
 		dxBtn.ui.text = selSlot >= 2 ? "X " + slots[selSlot].dx : "—";
 		dyBtn.ui.text = selSlot >= 2 ? "Y " + slots[selSlot].dy : "—";
 		slotSwatch.color = SLOT_COLORS[selSlot % SLOT_COLORS.length] & 0xFFFFFF;
-		for (bb in [evTypeBtn, evV1, evV2, slotBtn, charBtn, dxBtn, dyBtn])
+		for (bb in [evTypeBtn, slotBtn, charBtn, dxBtn, dyBtn])
 			bb.act = true;
+		// esconde as linhas que o evento não usa
+		if (rightTab == EdTabs.CAMERA || rightTab == EdTabs.EVENTS) {
+			var used = ed != null ? ed.fields.length : 0;
+			for (i in 0...rowParts.length)
+				for (b in rowParts[i])
+					b.on = i < used;
+			pickBtn.on = camTab;
+		}
 		for (b in btns)
 			paintBtn(b);
 	}
@@ -1097,7 +1113,7 @@ class ChartEditorState extends FlxState {
 			c.push({step: n.step, lane: n.lane, sus: n.sus, ch: n.ch});
 		var ev:Array<EdEvent> = [];
 		for (e in events)
-			ev.push({step: e.step, name: e.name, v1: e.v1, v2: e.v2});
+			ev.push({step: e.step, name: e.name, p: e.p.copy()});
 		var sl:Array<EdSlot> = [];
 		for (sx in slots)
 			sl.push({id: sx.id, dx: sx.dx, dy: sx.dy});
@@ -1425,7 +1441,7 @@ class ChartEditorState extends FlxState {
 		}
 	}
 	function inGrid(x:Float, y:Float):Bool
-		return x >= gx - CAMW && x < gx + 8 * cw + EVW + 8 && y >= GY0 && y < GY0 + GH;
+		return x >= gx - CAMW && x < stripX(1) + EVW + 2 && y >= GY0 && y < GY0 + GH;
 
 	function btnHit(b:EdBtn, x:Float, y:Float):Bool
 		return b.on && (b.en == null || b.en()) && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
@@ -1552,7 +1568,7 @@ class ChartEditorState extends FlxState {
 	function tapGrid(x:Float, y:Float):Void {
 		var rawStep = stepOfY(y);
 		if (x >= gx + 8 * cw) {
-			tapEvents(y);
+			tapEvents(y, x >= stripX(1) - 1 ? 1 : 0);
 			return;
 		}
 		if (x < gx) {
@@ -1616,13 +1632,14 @@ class ChartEditorState extends FlxState {
 	}
 
 	function evRow(y:Float, field:Int):EdBtn {
-		var w = 38.0;
+		var w = 34.0;
 		var en = function() return evFieldOf(field) != null;
-		enableWhen(mk(RX, y, w, 28, "‹‹", function() evStepField(field, -1, true), 0, 15, 2), en);
-		enableWhen(mk(RX + w + 4, y, w, 28, "‹", function() evStepField(field, -1, false), 0, 15, 2), en);
+		var a = enableWhen(mk(RX, y, w, 28, "‹‹", function() evStepField(field, -1, true), 0, 15, 2), en);
+		var b = enableWhen(mk(RX + w + 4, y, w, 28, "‹", function() evStepField(field, -1, false), 0, 15, 2), en);
 		var c = mk(RX + 2 * (w + 4), y, RW - 4 * (w + 4), 28, "", function() {}, 4, 13, 2);
-		enableWhen(mk(RX + RW - 2 * w - 4, y, w, 28, "›", function() evStepField(field, 1, false), 0, 15, 2), en);
-		enableWhen(mk(RX + RW - w, y, w, 28, "››", function() evStepField(field, 1, true), 0, 15, 2), en);
+		var d = enableWhen(mk(RX + RW - 2 * w - 4, y, w, 28, "›", function() evStepField(field, 1, false), 0, 15, 2), en);
+		var e = enableWhen(mk(RX + RW - w, y, w, 28, "››", function() evStepField(field, 1, true), 0, 15, 2), en);
+		rowParts.push([a, b, c, d, e]);
 		return c;
 	}
 
@@ -1630,8 +1647,11 @@ class ChartEditorState extends FlxState {
 		if (selEv == null)
 			return null;
 		var d = EventDefs.get(selEv.name);
-		return d == null ? null : (field == 1 ? d.f1 : d.f2);
+		return d == null || field >= d.fields.length ? null : d.fields[field];
 	}
+
+	function stripX(strip:Int):Float
+		return gx + 8 * cw + 3 + strip * (EVW + 2);
 
 	function modEvents(f:Void->Void):Void {
 		var st = curStep();
@@ -1643,16 +1663,14 @@ class ChartEditorState extends FlxState {
 		markDirty();
 	}
 
-	function addEventAt(step:Float):Void {
-		var d = EventDefs.get(lastEvType);
-		if (d == null)
-			d = EventDefs.LIST[0];
-		var e:EdEvent = {step: Math.max(0, step), name: d.name, v1: d.f1 != null ? d.f1.def : "", v2: d.f2 != null ? d.f2.def : ""};
+	function addEventAt(step:Float, camera:Bool):Void {
+		var d = EventDefs.get(camera ? lastCamType : lastEvType);
+		var e:EdEvent = {step: Math.max(0, step), name: d.name, p: EventDefs.defaults(d)};
 		modEvents(function() {
 			events.push(e);
 		});
 		selEv = e;
-		setRightTab(2);
+		setRightTab(camera ? EdTabs.CAMERA : EdTabs.EVENTS);
 		setStatus("Evento \"" + d.label + "\" criado no passo " + (Math.round(e.step * 100) / 100) + ".");
 	}
 
@@ -1670,7 +1688,8 @@ class ChartEditorState extends FlxState {
 	function evCycleType(dir:Int):Void {
 		if (selEv == null)
 			return;
-		var L = EventDefs.LIST;
+		var cam = SongEvents.isCam(selEv.name);
+		var L = EventDefs.LIST.filter(function(d) return d.camera == cam);
 		var i = 0;
 		for (k in 0...L.length)
 			if (L[k].name == selEv.name)
@@ -1679,10 +1698,12 @@ class ChartEditorState extends FlxState {
 		var e = selEv;
 		modEvents(function() {
 			e.name = d.name;
-			e.v1 = d.f1 != null ? d.f1.def : "";
-			e.v2 = d.f2 != null ? d.f2.def : "";
+			e.p = EventDefs.defaults(d);
 		});
-		lastEvType = d.name;
+		if (cam)
+			lastCamType = d.name;
+		else
+			lastEvType = d.name;
 	}
 
 	function evStepField(field:Int, dir:Int, big:Bool):Void {
@@ -1691,11 +1712,45 @@ class ChartEditorState extends FlxState {
 			return;
 		var e = selEv;
 		modEvents(function() {
-			if (field == 1)
-				e.v1 = EventDefs.stepVal(f, e.v1, dir, big);
-			else
-				e.v2 = EventDefs.stepVal(f, e.v2, dir, big);
+			while (e.p.length < field)
+				e.p.push(EventDefs.get(e.name).fields[e.p.length].def);
+			e.p[field] = EventDefs.stepVal(f, e.p[field], dir, big);
 		});
+	}
+
+	function canPick():Bool
+		return selEv != null && (selEv.name == "Camera Position" || selEv.name == "Camera Movement");
+
+	// abre o palco pra arrastar a câmera com o dedo
+	function pickCamera():Void {
+		if (!canPick())
+			return;
+		if (playing)
+			stopPlay();
+		var e = selEv;
+		var move = e.name == "Camera Movement";
+		var zoom:Null<Float> = null;
+		for (z in events) {
+			if (z.step > e.step + 0.001)
+				break;
+			if (z.name == "Camera Zoom" && z.p[2] != "camHUD" && z.p[6] != "stage" && z.p[7] != true)
+				zoom = SongEvents.num(z.p[1], 0.9);
+		}
+		var slot = move ? Std.int(SongEvents.num(e.p[0], 1)) : -1;
+		var x = SongEvents.num(e.p[move ? 5 : 0], 0);
+		var y = SongEvents.num(e.p[move ? 6 : 1], 0);
+		var stage = songObj.stage != null ? Std.string(songObj.stage) : "default";
+		persistentUpdate = false;
+		openSubState(new CameraPickSubState(stage, slots, slot, x, y, move || e.p[6] == true, zoom, function(nx:Float, ny:Float) {
+			modEvents(function() {
+				while (e.p.length < 7)
+					e.p.push(EventDefs.get(e.name).fields[e.p.length].def);
+				e.p[move ? 5 : 0] = nx;
+				e.p[move ? 6 : 1] = ny;
+				if (!move)
+					e.p[6] = false;
+			});
+		}));
 	}
 
 	function evMove(dir:Int):Void {
@@ -1716,14 +1771,16 @@ class ChartEditorState extends FlxState {
 			return;
 		}
 		var cs = curStep();
+		var camTab = rightTab == EdTabs.CAMERA;
+		var list = events.filter(function(e) return SongEvents.isCam(e.name) == camTab);
 		var tgt:EdEvent = null;
-		var ci = selEv != null ? events.indexOf(selEv) : -1;
+		var ci = selEv != null ? list.indexOf(selEv) : -1;
 		if (ci >= 0) {
 			var i = ci + dir;
-			if (i >= 0 && i < events.length)
-				tgt = events[i];
+			if (i >= 0 && i < list.length)
+				tgt = list[i];
 		} else
-			for (e in events) {
+			for (e in list) {
 				if (dir > 0 && e.step > cs + 0.01) {
 					tgt = e;
 					break;
@@ -1739,11 +1796,13 @@ class ChartEditorState extends FlxState {
 		navTo(tgt.step);
 	}
 
-	function tapEvents(y:Float):Void {
+	function tapEvents(y:Float, strip:Int):Void {
 		var ebh = Math.max(14, Math.min(cw - 4, 24));
 		var hits:Array<EdEvent> = [];
 		var stacks:Map<Int, Int> = new Map();
 		for (e in events) {
+			if (SongEvents.isCam(e.name) != (strip == 0))
+				continue;
 			var ek = Math.round(e.step * 100);
 			var kk = stacks.exists(ek) ? stacks.get(ek) : 0;
 			stacks.set(ek, kk + 1);
@@ -1753,11 +1812,10 @@ class ChartEditorState extends FlxState {
 		}
 		if (hits.length > 0) {
 			selEv = hits[(hits.indexOf(selEv) + 1) % hits.length];
-			setRightTab(2);
-			needRedraw = true;
+			setRightTab(strip == 0 ? EdTabs.CAMERA : EdTabs.EVENTS);
 			return;
 		}
-		addEventAt(snapFloor(stepOfY(y)));
+		addEventAt(snapFloor(stepOfY(y)), strip == 0);
 	}
 
 	function slotName(i:Int):String
@@ -1817,14 +1875,12 @@ class ChartEditorState extends FlxState {
 				n.ch--;
 		}
 		for (e in events)
-			if (e.name == "Camera Focus" || e.name == "Change Character" || e.name == "Play Anim") {
-				var v = Std.parseFloat(e.v1);
-				if (Math.isNaN(v))
-					continue;
+			if (e.name == "Camera Focus" || e.name == "Camera Movement" || e.name == "Change Character" || e.name == "Play Anim") {
+				var v = SongEvents.num(e.p[0], -1);
 				if (Std.int(v) == r)
-					e.v1 = e.name == "Camera Focus" ? "-1" : "1";
+					e.p[0] = e.name == "Camera Focus" ? -1 : 1;
 				else if (v > r)
-					e.v1 = Std.string(Std.int(v) - 1);
+					e.p[0] = Std.int(v) - 1;
 			}
 		selSlot = Std.int(Math.min(selSlot, slots.length - 1));
 		markDirty();
@@ -1960,14 +2016,22 @@ class ChartEditorState extends FlxState {
 			for (i in 2...slots.length)
 				exs.push({id: slots[i].id, dx: slots[i].dx, dy: slots[i].dy});
 			Reflect.setField(out, "chars", exs);
-			var evo:Array<Dynamic> = [];
-			for (ev in events)
-				evo.push({t: Math.round(msOfStep(ev.step) * 100) / 100, e: ev.name, v1: ev.v1, v2: ev.v2});
-			Reflect.setField(out, "events", evo);
+			Reflect.deleteField(out, "events"); // agora ficam em arquivos separados
 
 			var dir = Paths.modsDir() + mod + "/songs/" + songId + "/";
 			if (!Paths.ensureDir(dir))
 				throw "não consegui criar " + dir;
+			var camOut:Array<Dynamic> = [];
+			var evOut:Array<Dynamic> = [];
+			for (ev in events) {
+				var t = Math.round(msOfStep(ev.step) * 100) / 100;
+				if (SongEvents.isCam(ev.name))
+					camOut.push({name: ev.name, time: t, params: ev.p});
+				else
+					evOut.push({t: t, e: ev.name, v1: ev.p[0] == null ? "" : Std.string(ev.p[0]), v2: ev.p[1] == null ? "" : Std.string(ev.p[1])});
+			}
+			File.saveContent(dir + "camera.json", Json.stringify({events: camOut}, null, " "));
+			File.saveContent(dir + "events.json", Json.stringify({events: evOut}, null, " "));
 			var file = "chart.json";
 			if (Song.isNew(songId)) {
 				dir += "charts/";
@@ -2101,7 +2165,7 @@ class ChartEditorState extends FlxState {
 		if (k.justPressed.DELETE)
 			deleteSel();
 		if (k.justPressed.N)
-			addEventAt(snapRound(curStep()));
+			addEventAt(snapRound(curStep()), rightTab != EdTabs.EVENTS);
 		if (k.pressed.CONTROL) {
 			if (k.justPressed.Z) {
 				if (k.pressed.SHIFT)
