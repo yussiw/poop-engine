@@ -443,6 +443,8 @@ class PlayState extends FlxState {
 			cameraY = y;
 			if (p[1] == true && Std.string(p[3]) != "CLASSIC") {
 				cameraMove = {t: t, d: Math.max(1, num(Std.string(p[2]), 0)) * Conductor.stepCrochet, x: FlxG.camera.scroll.x, y: FlxG.camera.scroll.y, ease: Std.string(p[3]), dir: Std.string(p[4])};
+			} else if (p[1] != true) {
+				FlxG.camera.scroll.set(x - FlxG.camera.width / 2, y - FlxG.camera.height / 2);
 			}
 			FlxG.camera.follow(null);
 		} else if (name == "Camera Position") {
@@ -453,6 +455,8 @@ class PlayState extends FlxState {
 			cameraX = x; cameraY = y;
 			if (p[2] == true && Std.string(p[4]) != "CLASSIC")
 				cameraMove = {t: t, d: Math.max(1, num(Std.string(p[3]), 0)) * Conductor.stepCrochet, x: FlxG.camera.scroll.x, y: FlxG.camera.scroll.y, ease: Std.string(p[4]), dir: Std.string(p[5])};
+			else if (p[2] != true)
+				FlxG.camera.scroll.set(x - FlxG.camera.width / 2, y - FlxG.camera.height / 2);
 			FlxG.camera.follow(null);
 		} else if (name == "Camera Zoom") {
 			if (p.length > 2 && Std.string(p[2]) == "camHUD") return;
