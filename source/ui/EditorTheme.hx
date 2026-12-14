@@ -22,6 +22,10 @@ class EditorTheme {
 	public static function fontSize(size:Int):Int
 		return size < 10 ? 8 : (size < 20 ? 16 : 24);
 
+	/** Fonte exclusiva dos componentes HaxeUI: 5 pontos menor que a escala normal. */
+	public static function uiFontSize(size:Int):Int
+		return Std.int(Math.max(8, fontSize(size) - 5));
+
 	static var ready:Bool = false;
 
 	// so ajustes minimos: o resto vem do tema dark nativo do HaxeUI
@@ -61,7 +65,7 @@ class EditorTheme {
 		b.allowFocus = false;
 		b.styleNames = "ed-btn";
 		b.customStyle.fontName = FlxAssets.FONT_DEFAULT;
-		b.customStyle.fontSize = fontSize(size);
+		b.customStyle.fontSize = uiFontSize(size);
 		b.invalidateComponentStyle();
 		return b;
 	}
