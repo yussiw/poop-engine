@@ -57,8 +57,9 @@ class EdTabs {
 	public static inline var CAST:Int = 3;
 	public static inline var NOTE:Int = 5;
 	public static inline var CHARTING:Int = 6;
-	public static final ORDER:Array<Int> = [6, 3, 2, 5, 1, 0];
-	public static final NAMES:Array<String> = ["Charting", "Cast", "Events", "Note", "Section", "Song"];
+	public static inline var CAMERA:Int = 4;
+	public static final ORDER:Array<Int> = [6, 3, 4, 2, 5, 1, 0];
+	public static final NAMES:Array<String> = ["Charting", "Cast", "Camera", "Events", "Note", "Section", "Song"];
 }
 typedef EdPool = {arr:Array<FlxSprite>, grp:FlxTypedGroup<FlxSprite>, n:Int};
 typedef EdSnap = {notes:Array<EdNote>, must:Array<Bool>, events:Array<EdEvent>, slots:Array<EdSlot>};
@@ -328,6 +329,23 @@ class ChartEditorState extends FlxState {
 		selEv = null;
 
 		var rawEv:Array<Dynamic> = songObj.events != null ? songObj.events : [];
+		var sideEvents:Dynamic = Paths.json('songs/$songId/events.json');
+		if (sideEvents != null && sideEvents.events != null)
+			rawEv = sideEvents.events;
+		var sideCamera:Dynamic = Paths.json('songs/$songId/camera.json');
+		if (sideCamera != null && sideCamera.events != null)
+			for (ce in (cast sideCamera.events:Array<Dynamic>)) {
+				var cname = ce.name != null ? Std.string(ce.name) : Std.string(ce.e);
+				var ct:Float = ce.time != null ? ce.time : ce.t;
+				var cv1 = ce.v1 != null ? Std.string(ce.v1) : "";
+				var cv2 = ce.v2 != null ? Std.string(ce.v2) : "";
+				if (ce.params != null) {
+					var cp:Array<Dynamic> = ce.params;
+					if (cname == "Camera Movement") { cv1 = Std.string(cp[0]); cv2 = Std.string(cp[2]); }
+					else if (cname == "Camera Position") { cv1 = Std.string(cp[0]); cv2 = Std.string(cp[1]); }
+				}
+				rawEv.push({t: ct, e: cname, v1: cv1, v2: cv2});
+			}
 		var bs:Array<Dynamic> = rawEv.filter(function(e:Dynamic) return Std.string(e.e) == "Change BPM");
 		bs.sort(function(a:Dynamic, b:Dynamic) return a.t < b.t ? -1 : (a.t > b.t ? 1 : 0));
 		segS = [0];
@@ -840,9 +858,9 @@ class ChartEditorState extends FlxState {
 
 		// ---------- caixa com abas (direita) ----------
 		tabBtns = [];
-		for (i in 0...6) {
+		for (i in 0...7) {
 			var tid = EdTabs.ORDER[i];
-			var tb = mk(RX - 12 + i * 65, 68, 63, 24, EdTabs.NAMES[i], function() setRightTab(tid), 3);
+			var tb = mk(RX - 12 + i * 52, 68, 50, 24, EdTabs.NAMES[i], function() setRightTab(tid), 3);
 			tb.ui.customStyle.fontSize = EditorTheme.uiFontSize(12);
 			tb.ui.invalidateComponentStyle();
 			tabBtns.push(tb);
@@ -926,6 +944,10 @@ class ChartEditorState extends FlxState {
 		}
 		label(RX, 220, RW, 11, C_MUTED, FlxTextAlign.LEFT, EdTabs.NOTE).text = "Up/Down moves by the current snap, Left/Right changes column.";
 
+		// Aba Camera: o editor de eventos é compartilhado, mas a seleção é separada por tipo.
+		label(RX, 104, RW, 11, C_MUTED, FlxTextAlign.LEFT, EdTabs.CAMERA).text = "CAMERA KEYFRAMES";
+		label(RX, 124, RW, 11, C_MUTED, FlxTextAlign.LEFT, EdTabs.CAMERA).text = "Movement / Position / Zoom";
+		label(RX, 144, RW, 11, C_MUTED, FlxTextAlign.LEFT, EdTabs.CAMERA).text = "Toque na faixa lateral da grade para criar.";
 		// abas EVENTS e CAST (conteudo original)
 		evInfoTxt = label(RX, 104, RW, 12, C_TEXT, FlxTextAlign.LEFT, 2);
 		var hasEv = function() return selEv != null;
@@ -991,6 +1013,14 @@ class ChartEditorState extends FlxState {
 				b.on = b.tab == i;
 		for (t in tabTexts)
 			t.t.visible = t.tab == i;
+		if (i == EdTabs.CAMERA || i == EdTabs.EVENTS) {
+			for (b in btns)
+				if (b.tab == EdTabs.CAMERA || b.tab == EdTabs.EVENTS)
+					b.tab = i;
+			for (t in tabTexts)
+				if (t.tab == EdTabs.CAMERA || t.tab == EdTabs.EVENTS)
+					t.tab = i;
+		}
 		if (slotSwatch != null)
 			slotSwatch.visible = i == EdTabs.CAST;
 	}
@@ -1574,6 +1604,9 @@ class ChartEditorState extends FlxState {
 			needRedraw = true;
 		}
 	}
+	function isCameraEventName(name:String):Bool
+		return StringTools.startsWith(name, "Camera ") || name == "Zoom Bump";
+
 	function getEvText():FlxText {
 		var t:FlxText;
 		if (evTextN >= evTexts.length) {
@@ -1652,7 +1685,7 @@ class ChartEditorState extends FlxState {
 			events.push(e);
 		});
 		selEv = e;
-		setRightTab(2);
+		setRightTab(isCameraEventName(e.name) ? EdTabs.CAMERA : EdTabs.EVENTS);
 		setStatus("Evento \"" + d.label + "\" criado no passo " + (Math.round(e.step * 100) / 100) + ".");
 	}
 
@@ -1753,10 +1786,11 @@ class ChartEditorState extends FlxState {
 		}
 		if (hits.length > 0) {
 			selEv = hits[(hits.indexOf(selEv) + 1) % hits.length];
-			setRightTab(2);
+			setRightTab(isCameraEventName(selEv.name) ? EdTabs.CAMERA : EdTabs.EVENTS);
 			needRedraw = true;
 			return;
 		}
+		lastEvType = rightTab == EdTabs.CAMERA ? "Camera Movement" : "Camera Focus";
 		addEventAt(snapFloor(stepOfY(y)));
 	}
 
@@ -1961,13 +1995,26 @@ class ChartEditorState extends FlxState {
 				exs.push({id: slots[i].id, dx: slots[i].dx, dy: slots[i].dy});
 			Reflect.setField(out, "chars", exs);
 			var evo:Array<Dynamic> = [];
-			for (ev in events)
-				evo.push({t: Math.round(msOfStep(ev.step) * 100) / 100, e: ev.name, v1: ev.v1, v2: ev.v2});
-			Reflect.setField(out, "events", evo);
+			var cam:Array<Dynamic> = [];
+			for (ev in events) {
+				var t = Math.round(msOfStep(ev.step) * 100) / 100;
+				if (isCameraEventName(ev.name)) {
+					if (ev.name == "Camera Movement")
+						cam.push({time: t, name: ev.name, params: [Std.parseFloat(ev.v1), true, Std.parseFloat(ev.v2), "quart", "Out", 0, 0]});
+					else if (ev.name == "Camera Position")
+						cam.push({time: t, name: ev.name, params: [Std.parseFloat(ev.v1), Std.parseFloat(ev.v2), true, 4, "quart", "Out", false]});
+					else
+						cam.push({t: t, e: ev.name, v1: ev.v1, v2: ev.v2});
+				} else
+					evo.push({t: t, e: ev.name, v1: ev.v1, v2: ev.v2});
+			}
+			Reflect.deleteField(out, "events");
 
 			var dir = Paths.modsDir() + mod + "/songs/" + songId + "/";
 			if (!Paths.ensureDir(dir))
 				throw "não consegui criar " + dir;
+			File.saveContent(dir + "events.json", Json.stringify({events: evo}, null, " "));
+			File.saveContent(dir + "camera.json", Json.stringify({events: cam}, null, " "));
 			var file = "chart.json";
 			if (Song.isNew(songId)) {
 				dir += "charts/";
