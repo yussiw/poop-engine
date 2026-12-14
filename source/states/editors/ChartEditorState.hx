@@ -343,6 +343,7 @@ class ChartEditorState extends FlxState {
 					var cp:Array<Dynamic> = ce.params;
 					if (cname == "Camera Movement") { cv1 = Std.string(cp[0]); cv2 = Std.string(cp[2]); }
 					else if (cname == "Camera Position") { cv1 = Std.string(cp[0]); cv2 = Std.string(cp[1]); }
+					else if (cname == "Camera Zoom" && cp.length > 3) { cv1 = Std.string(cp[1]); cv2 = Std.string(cp[3]); }
 				}
 				rawEv.push({t: ct, e: cname, v1: cv1, v2: cv2});
 			}
@@ -952,7 +953,10 @@ class ChartEditorState extends FlxState {
 		evInfoTxt = label(RX, 104, RW, 12, C_TEXT, FlxTextAlign.LEFT, 2);
 		var hasEv = function() return selEv != null;
 		mk(RX, 142, 64, 28, "‹ Ev.", function() evNav(-1), 0, 13, 2);
-		mk(RX + 70, 142, 112, 28, "+ Add", function() addEventAt(snapRound(curStep())), 1, 14, 2);
+		mk(RX + 70, 142, 112, 28, "+ Add", function() {
+			lastEvType = rightTab == EdTabs.CAMERA ? "Camera Movement" : "Change BPM";
+			addEventAt(snapRound(curStep()));
+		}, 1, 14, 2);
 		mk(RX + 188, 142, 64, 28, "Ev. ›", function() evNav(1), 0, 13, 2);
 		label(RX, 178, RW, 11, C_MUTED, FlxTextAlign.LEFT, 2).text = "TYPE";
 		evTypeBtn = triRow(194, 2, function() evCycleType(-1), function() evCycleType(1), hasEv);
@@ -1008,11 +1012,6 @@ class ChartEditorState extends FlxState {
 
 	function setRightTab(i:Int):Void {
 		rightTab = i;
-		for (b in btns)
-			if (b.tab >= 0 && b.tab < 100)
-				b.on = b.tab == i;
-		for (t in tabTexts)
-			t.t.visible = t.tab == i;
 		if (i == EdTabs.CAMERA || i == EdTabs.EVENTS) {
 			for (b in btns)
 				if (b.tab == EdTabs.CAMERA || b.tab == EdTabs.EVENTS)
@@ -1021,6 +1020,11 @@ class ChartEditorState extends FlxState {
 				if (t.tab == EdTabs.CAMERA || t.tab == EdTabs.EVENTS)
 					t.tab = i;
 		}
+		for (b in btns)
+			if (b.tab >= 0 && b.tab < 100)
+				b.on = b.tab == i;
+		for (t in tabTexts)
+			t.t.visible = t.tab == i;
 		if (slotSwatch != null)
 			slotSwatch.visible = i == EdTabs.CAST;
 	}
@@ -1703,7 +1707,8 @@ class ChartEditorState extends FlxState {
 	function evCycleType(dir:Int):Void {
 		if (selEv == null)
 			return;
-		var L = EventDefs.LIST;
+		var L = EventDefs.LIST.filter(function(d) return isCameraEventName(d.name) == (rightTab == EdTabs.CAMERA));
+		if (L.length == 0) return;
 		var i = 0;
 		for (k in 0...L.length)
 			if (L[k].name == selEv.name)
@@ -2003,7 +2008,7 @@ class ChartEditorState extends FlxState {
 						cam.push({time: t, name: ev.name, params: [Std.parseFloat(ev.v1), true, Std.parseFloat(ev.v2), "quart", "Out", 0, 0]});
 					else if (ev.name == "Camera Position")
 						cam.push({time: t, name: ev.name, params: [Std.parseFloat(ev.v1), Std.parseFloat(ev.v2), true, 4, "quart", "Out", false]});
-					else
+					else if (ev.name == "Camera Zoom" || ev.name == "Camera Focus" || ev.name == "Camera Shake" || ev.name == "Camera Flash" || ev.name == "Zoom Bump")
 						cam.push({t: t, e: ev.name, v1: ev.v1, v2: ev.v2});
 				} else
 					evo.push({t: t, e: ev.name, v1: ev.v1, v2: ev.v2});
