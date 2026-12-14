@@ -948,9 +948,6 @@ class ChartEditorState extends FlxState {
 		label(RX, 220, RW, 11, C_MUTED, FlxTextAlign.LEFT, EdTabs.NOTE).text = "Up/Down moves by the current snap, Left/Right changes column.";
 
 		// Aba Camera: o editor de eventos é compartilhado, mas a seleção é separada por tipo.
-		label(RX, 104, RW, 11, C_MUTED, FlxTextAlign.LEFT, EdTabs.CAMERA).text = "CAMERA KEYFRAMES";
-		label(RX, 124, RW, 11, C_MUTED, FlxTextAlign.LEFT, EdTabs.CAMERA).text = "Movement / Position / Zoom";
-		label(RX, 144, RW, 11, C_MUTED, FlxTextAlign.LEFT, EdTabs.CAMERA).text = "Toque na faixa lateral da grade para criar.";
 		label(RX, 414, RW, 11, C_MUTED, FlxTextAlign.LEFT, EdTabs.CAMERA).text = "EASING";
 		camEaseBtn = triRow(430, EdTabs.CAMERA, function() cycleCamEase(-1), function() cycleCamEase(1), function() return selEv != null && selEv.name == "Camera Movement");
 		label(RX, 462, RW, 11, C_MUTED, FlxTextAlign.LEFT, EdTabs.CAMERA).text = "DIRECTION";
@@ -1020,10 +1017,10 @@ class ChartEditorState extends FlxState {
 		rightTab = i;
 		if (i == EdTabs.CAMERA || i == EdTabs.EVENTS) {
 			for (b in btns)
-				if (b.tab == EdTabs.CAMERA || b.tab == EdTabs.EVENTS)
+				if ((b.tab == EdTabs.CAMERA || b.tab == EdTabs.EVENTS) && b.y < 410)
 					b.tab = i;
 			for (t in tabTexts)
-				if (t.tab == EdTabs.CAMERA || t.tab == EdTabs.EVENTS)
+				if ((t.tab == EdTabs.CAMERA || t.tab == EdTabs.EVENTS) && t.t.y < 410)
 					t.tab = i;
 		}
 		for (b in btns)
@@ -1139,7 +1136,7 @@ class ChartEditorState extends FlxState {
 			c.push({step: n.step, lane: n.lane, sus: n.sus, ch: n.ch});
 		var ev:Array<EdEvent> = [];
 		for (e in events)
-			ev.push({step: e.step, name: e.name, v1: e.v1, v2: e.v2});
+			ev.push({step: e.step, name: e.name, v1: e.v1, v2: e.v2, params: e.params == null ? null : e.params.copy()});
 		var sl:Array<EdSlot> = [];
 		for (sx in slots)
 			sl.push({id: sx.id, dx: sx.dx, dy: sx.dy});
@@ -1693,6 +1690,8 @@ class ChartEditorState extends FlxState {
 		if (d == null)
 			d = EventDefs.LIST[0];
 		var e:EdEvent = {step: Math.max(0, step), name: d.name, v1: d.f1 != null ? d.f1.def : "", v2: d.f2 != null ? d.f2.def : ""};
+		if (e.name == "Camera Movement") e.params = [0, true, 4, "quart", "Out", 0, 0];
+		if (e.name == "Camera Position") e.params = [500, 300, true, 4, "quart", "Out", false];
 		modEvents(function() {
 			events.push(e);
 		});
@@ -1727,6 +1726,7 @@ class ChartEditorState extends FlxState {
 			e.name = d.name;
 			e.v1 = d.f1 != null ? d.f1.def : "";
 			e.v2 = d.f2 != null ? d.f2.def : "";
+			e.params = d.name == "Camera Movement" ? [0, true, 4, "quart", "Out", 0, 0] : (d.name == "Camera Position" ? [500, 300, true, 4, "quart", "Out", false] : null);
 		});
 		lastEvType = d.name;
 	}
@@ -2037,10 +2037,15 @@ class ChartEditorState extends FlxState {
 			for (ev in events) {
 				var t = Math.round(msOfStep(ev.step) * 100) / 100;
 				if (isCameraEventName(ev.name)) {
-					if (ev.name == "Camera Movement")
-						cam.push({time: t, name: ev.name, params: [Std.parseFloat(ev.v1), true, Std.parseFloat(ev.v2), "quart", "Out", 0, 0]});
-					else if (ev.name == "Camera Position")
-						cam.push({time: t, name: ev.name, params: [Std.parseFloat(ev.v1), Std.parseFloat(ev.v2), true, 4, "quart", "Out", false]});
+					if (ev.name == "Camera Movement") {
+						var p:Array<Dynamic> = ev.params != null ? ev.params.copy() : [0, true, 4, "quart", "Out", 0, 0];
+						p[0] = Std.parseFloat(ev.v1); p[2] = Std.parseFloat(ev.v2);
+						cam.push({time: t, name: ev.name, params: p});
+					} else if (ev.name == "Camera Position") {
+						var p:Array<Dynamic> = ev.params != null ? ev.params.copy() : [500, 300, true, 4, "quart", "Out", false];
+						p[0] = Std.parseFloat(ev.v1); p[1] = Std.parseFloat(ev.v2);
+						cam.push({time: t, name: ev.name, params: p});
+					}
 					else if (ev.name == "Camera Zoom" || ev.name == "Camera Focus" || ev.name == "Camera Shake" || ev.name == "Camera Flash" || ev.name == "Zoom Bump")
 						cam.push({t: t, e: ev.name, v1: ev.v1, v2: ev.v2});
 				} else
