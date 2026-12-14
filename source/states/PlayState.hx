@@ -465,6 +465,7 @@ class PlayState extends FlxState {
 		} else if (name == "Camera Flash") {
 			var flashColor:FlxColor = FlxColor.WHITE;
 			var rawColor = Std.string(p.length > 1 ? p[1] : "FFFFFF");
+			if (!StringTools.startsWith(rawColor, "#")) rawColor = "#" + rawColor;
 			var parsed = FlxColor.fromString(rawColor);
 			if (parsed != null) flashColor = parsed;
 			var flashSteps = p.length > 2 ? num(Std.string(p[2]), 4) : 4;
