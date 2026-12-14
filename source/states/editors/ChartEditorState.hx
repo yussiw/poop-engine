@@ -2046,7 +2046,11 @@ class ChartEditorState extends FlxState {
 						p[0] = Std.parseFloat(ev.v1); p[1] = Std.parseFloat(ev.v2);
 						cam.push({time: t, name: ev.name, params: p});
 					}
-					else if (ev.name == "Camera Zoom" || ev.name == "Camera Focus" || ev.name == "Camera Shake" || ev.name == "Camera Flash" || ev.name == "Zoom Bump")
+					else if (ev.name == "Camera Zoom" && ev.params != null) {
+						var p:Array<Dynamic> = ev.params.copy();
+						p[1] = Std.parseFloat(ev.v1); p[3] = Std.parseFloat(ev.v2);
+						cam.push({time: t, name: ev.name, params: p});
+					} else if (ev.name == "Camera Zoom" || ev.name == "Camera Focus" || ev.name == "Camera Shake" || ev.name == "Camera Flash" || ev.name == "Zoom Bump")
 						cam.push({t: t, e: ev.name, v1: ev.v1, v2: ev.v2});
 				} else
 					evo.push({t: t, e: ev.name, v1: ev.v1, v2: ev.v2});
