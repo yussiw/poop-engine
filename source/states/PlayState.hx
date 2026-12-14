@@ -346,18 +346,19 @@ class PlayState extends FlxState {
 	function loadEvents():Void {
 		var raw:Array<Dynamic> = chart.events != null ? chart.events : [];
 		var side:Dynamic = Paths.json('songs/$songId/events.json');
+		var cam:Dynamic = Paths.json('songs/$songId/camera.json');
 		if (side != null && side.events != null)
 			raw = side.events;
 		for (e in raw) {
 			var name = e.e != null ? Std.string(e.e) : (e.name != null ? Std.string(e.name) : "");
 			var t:Float = e.t != null ? e.t : (e.time != null ? e.time : 0);
 			if (isCameraEvent(name)) {
-				cameraEvents.push(e);
+				if (cam == null || cam.events == null)
+					cameraEvents.push(e);
 				continue;
 			}
 			evList.push({t: t, e: name, v1: e.v1 != null ? Std.string(e.v1) : "", v2: e.v2 != null ? Std.string(e.v2) : ""});
 		}
-		var cam:Dynamic = Paths.json('songs/$songId/camera.json');
 		if (cam != null && cam.events != null)
 			for (e in (cast cam.events:Array<Dynamic>))
 				cameraEvents.push(e);
