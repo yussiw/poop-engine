@@ -951,6 +951,10 @@ class ChartEditorState extends FlxState {
 		label(RX, 104, RW, 11, C_MUTED, FlxTextAlign.LEFT, EdTabs.CAMERA).text = "CAMERA KEYFRAMES";
 		label(RX, 124, RW, 11, C_MUTED, FlxTextAlign.LEFT, EdTabs.CAMERA).text = "Movement / Position / Zoom";
 		label(RX, 144, RW, 11, C_MUTED, FlxTextAlign.LEFT, EdTabs.CAMERA).text = "Toque na faixa lateral da grade para criar.";
+		label(RX, 414, RW, 11, C_MUTED, FlxTextAlign.LEFT, EdTabs.CAMERA).text = "EASING";
+		camEaseBtn = triRow(430, EdTabs.CAMERA, function() cycleCamEase(-1), function() cycleCamEase(1), function() return selEv != null && selEv.name == "Camera Movement");
+		label(RX, 462, RW, 11, C_MUTED, FlxTextAlign.LEFT, EdTabs.CAMERA).text = "DIRECTION";
+		camDirBtn = triRow(478, EdTabs.CAMERA, function() cycleCamDir(-1), function() cycleCamDir(1), function() return selEv != null && selEv.name == "Camera Movement");
 		// abas EVENTS e CAST (conteudo original)
 		evInfoTxt = label(RX, 104, RW, 12, C_TEXT, FlxTextAlign.LEFT, 2);
 		var hasEv = function() return selEv != null;
@@ -1117,6 +1121,8 @@ class ChartEditorState extends FlxState {
 		slotSwatch.color = SLOT_COLORS[selSlot % SLOT_COLORS.length] & 0xFFFFFF;
 		for (bb in [evTypeBtn, evV1, evV2, slotBtn, charBtn, dxBtn, dyBtn])
 			bb.act = true;
+		if (camEaseBtn != null) camEaseBtn.ui.text = selectedCamParam(3, "quart");
+		if (camDirBtn != null) camDirBtn.ui.text = selectedCamParam(4, "Out");
 		for (b in btns)
 			paintBtn(b);
 	}
