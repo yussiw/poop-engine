@@ -1731,6 +1731,31 @@ class ChartEditorState extends FlxState {
 		lastEvType = d.name;
 	}
 
+	function selectedCamParam(index:Int, fallback:String):String
+		return selEv != null && selEv.params != null && selEv.params.length > index ? Std.string(selEv.params[index]) : fallback;
+
+	function cycleCamEase(dir:Int):Void {
+		if (selEv == null || selEv.name != "Camera Movement") return;
+		var values = ["linear", "quad", "cube", "quart", "quint", "sine", "elastic"];
+		var i = values.indexOf(selectedCamParam(3, "quart"));
+		if (i < 0) i = 3;
+		pushUndo();
+		if (selEv.params == null) selEv.params = [Std.parseFloat(selEv.v1), true, Std.parseFloat(selEv.v2), "quart", "Out", 0, 0];
+		selEv.params[3] = values[(i + dir + values.length) % values.length];
+		markDirty();
+	}
+
+	function cycleCamDir(dir:Int):Void {
+		if (selEv == null || selEv.name != "Camera Movement") return;
+		var values = ["In", "Out", "InOut"];
+		var i = values.indexOf(selectedCamParam(4, "Out"));
+		if (i < 0) i = 1;
+		pushUndo();
+		if (selEv.params == null) selEv.params = [Std.parseFloat(selEv.v1), true, Std.parseFloat(selEv.v2), "quart", "Out", 0, 0];
+		selEv.params[4] = values[(i + dir + values.length) % values.length];
+		markDirty();
+	}
+
 	function evStepField(field:Int, dir:Int, big:Bool):Void {
 		var f = evFieldOf(field);
 		if (f == null)
