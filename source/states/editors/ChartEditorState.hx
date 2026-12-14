@@ -346,6 +346,7 @@ class ChartEditorState extends FlxState {
 					if (cname == "Camera Movement") { cv1 = Std.string(cp[0]); cv2 = Std.string(cp[2]); }
 					else if (cname == "Camera Position") { cv1 = Std.string(cp[0]); cv2 = Std.string(cp[1]); }
 					else if (cname == "Camera Zoom" && cp.length > 3) { cv1 = Std.string(cp[1]); cv2 = Std.string(cp[3]); }
+					else if (cname == "Camera Flash" && cp.length > 2) { cv1 = Std.string(cp[1]); cv2 = Std.string(cp[2]); }
 				}
 				rawEv.push({t: ct, e: cname, v1: cv1, v2: cv2, params: ce.params});
 			}
@@ -1828,7 +1829,7 @@ class ChartEditorState extends FlxState {
 			needRedraw = true;
 			return;
 		}
-		lastEvType = rightTab == EdTabs.CAMERA ? "Camera Movement" : "Camera Focus";
+		lastEvType = rightTab == EdTabs.CAMERA ? "Camera Movement" : "Change BPM";
 		addEventAt(snapFloor(stepOfY(y)));
 	}
 
@@ -2049,6 +2050,10 @@ class ChartEditorState extends FlxState {
 					else if (ev.name == "Camera Zoom" && ev.params != null) {
 						var p:Array<Dynamic> = ev.params.copy();
 						p[1] = Std.parseFloat(ev.v1); p[3] = Std.parseFloat(ev.v2);
+						cam.push({time: t, name: ev.name, params: p});
+					} else if (ev.name == "Camera Flash" && ev.params != null) {
+						var p:Array<Dynamic> = ev.params.copy();
+						p[1] = ev.v1; p[2] = Std.parseFloat(ev.v2);
 						cam.push({time: t, name: ev.name, params: p});
 					} else if (ev.name == "Camera Zoom" || ev.name == "Camera Focus" || ev.name == "Camera Shake" || ev.name == "Camera Flash" || ev.name == "Zoom Bump")
 						cam.push({t: t, e: ev.name, v1: ev.v1, v2: ev.v2});
