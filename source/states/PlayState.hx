@@ -515,8 +515,11 @@ class PlayState extends FlxState {
 			return;
 		switch (name) {
 			case "Camera Focus":
+				cameraMove = null;
+				cameraPositionActive = false;
 				camSlot = Std.int(num(v1, -1));
 				moveCam(sectionMustHit(Std.int(Math.max(0, curStep) / 16)));
+				FlxG.camera.follow(camFollow, LOCKON, 0.04);
 			case "Camera Zoom":
 				var z = num(v1, defaultZoom);
 				var d = num(v2, 0);
