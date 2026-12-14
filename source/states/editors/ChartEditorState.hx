@@ -32,7 +32,7 @@ import sys.io.File;
 #end
 
 typedef EdNote = {step:Float, lane:Int, sus:Float, ch:Int};
-typedef EdEvent = {step:Float, name:String, v1:String, v2:String};
+typedef EdEvent = {step:Float, name:String, v1:String, v2:String, ?params:Array<Dynamic>};
 typedef EdSlot = {id:String, dx:Float, dy:Float};
 
 typedef EdBtn = {
@@ -130,6 +130,8 @@ class ChartEditorState extends FlxState {
 	var evTypeBtn:EdBtn;
 	var evV1:EdBtn;
 	var evV2:EdBtn;
+	var camEaseBtn:EdBtn;
+	var camDirBtn:EdBtn;
 	var slotBtn:EdBtn;
 	var charBtn:EdBtn;
 	var dxBtn:EdBtn;
@@ -345,7 +347,7 @@ class ChartEditorState extends FlxState {
 					else if (cname == "Camera Position") { cv1 = Std.string(cp[0]); cv2 = Std.string(cp[1]); }
 					else if (cname == "Camera Zoom" && cp.length > 3) { cv1 = Std.string(cp[1]); cv2 = Std.string(cp[3]); }
 				}
-				rawEv.push({t: ct, e: cname, v1: cv1, v2: cv2});
+				rawEv.push({t: ct, e: cname, v1: cv1, v2: cv2, params: ce.params});
 			}
 		var bs:Array<Dynamic> = rawEv.filter(function(e:Dynamic) return Std.string(e.e) == "Change BPM");
 		bs.sort(function(a:Dynamic, b:Dynamic) return a.t < b.t ? -1 : (a.t > b.t ? 1 : 0));
@@ -369,7 +371,7 @@ class ChartEditorState extends FlxState {
 		events = [];
 		for (e in rawEv) {
 			var et2:Float = e.t;
-			events.push({step: stepOfMs(et2), name: Std.string(e.e), v1: e.v1 != null ? Std.string(e.v1) : "", v2: e.v2 != null ? Std.string(e.v2) : ""});
+			events.push({step: stepOfMs(et2), name: Std.string(e.e), v1: e.v1 != null ? Std.string(e.v1) : "", v2: e.v2 != null ? Std.string(e.v2) : "", params: e.params});
 		}
 		sortEvents();
 
