@@ -81,6 +81,13 @@ class PlayState extends FlxState {
 	public var defaultZoom:Float = 0.9;
 	var camSlot:Int = -1;
 	var evList:Array<{t:Float, e:String, v1:String, v2:String}> = [];
+	var cameraEvents:Array<Dynamic> = [];
+	var cameraIndex:Int = 0;
+	var cameraX:Float = 0;
+	var cameraY:Float = 0;
+	var cameraPositionActive:Bool = false;
+	var cameraMove:Dynamic = null;
+	var cameraZoom:Dynamic = null;
 	var evIdx:Int = 0;
 	var bpmStep:Float = 0;
 	var bpmTime:Float = 0;
@@ -333,11 +340,35 @@ class PlayState extends FlxState {
 		return Math.isNaN(v) ? d : v;
 	}
 
+	function isCameraEvent(name:String):Bool
+		return StringTools.startsWith(name, "Camera ") || name == "Zoom Bump";
+
 	function loadEvents():Void {
 		var raw:Array<Dynamic> = chart.events != null ? chart.events : [];
-		for (e in raw)
-			evList.push({t: e.t, e: Std.string(e.e), v1: e.v1 != null ? Std.string(e.v1) : "", v2: e.v2 != null ? Std.string(e.v2) : ""});
+		var side:Dynamic = Paths.json('songs/$songId/events.json');
+		var cam:Dynamic = Paths.json('songs/$songId/camera.json');
+		if (side != null && side.events != null)
+			raw = side.events;
+		for (e in raw) {
+			var name = e.e != null ? Std.string(e.e) : (e.name != null ? Std.string(e.name) : "");
+			var t:Float = e.t != null ? e.t : (e.time != null ? e.time : 0);
+			if (isCameraEvent(name)) {
+				if (cam == null || cam.events == null)
+					cameraEvents.push(e);
+				continue;
+			}
+			evList.push({t: t, e: name, v1: e.v1 != null ? Std.string(e.v1) : "", v2: e.v2 != null ? Std.string(e.v2) : ""});
+		}
+		if (cam != null && cam.events != null)
+			for (e in (cast cam.events:Array<Dynamic>))
+				cameraEvents.push(e);
+		cameraEvents.sort(function(a:Dynamic, b:Dynamic) {
+			var at:Float = a.time != null ? a.time : a.t;
+			var bt:Float = b.time != null ? b.time : b.t;
+			return at < bt ? -1 : (at > bt ? 1 : 0);
+		});
 		evList.sort(function(a, b) return a.t < b.t ? -1 : (a.t > b.t ? 1 : 0));
+		cameraIndex = 0;
 	}
 
 	function swapChar(slot:Int, id:String):Void {
@@ -371,13 +402,126 @@ class PlayState extends FlxState {
 		}
 	}
 
+	function cameraCurve(name:String, t:Float):Float {
+		if (name == "quad") return t * t;
+		if (name == "cube") return t * t * t;
+		if (name == "quart") return t * t * t * t;
+		if (name == "quint") return t * t * t * t * t;
+		if (name == "sine") return 1 - Math.cos(t * Math.PI / 2);
+		if (name == "elastic") {
+			if (t <= 0 || t >= 1) return t;
+			return -Math.pow(2, 10 * (t - 1)) * Math.sin((t - 1.075) * (2 * Math.PI) / 0.3);
+		}
+		return t;
+	}
+
+	function cameraEase(name:String, dir:String, t:Float):Float {
+		if (name == "linear") return t;
+		if (dir == "Out") return 1 - cameraCurve(name, 1 - t);
+		if (dir == "InOut") {
+			if (t < 0.5) return cameraCurve(name, t * 2) / 2;
+			return 1 - cameraCurve(name, (1 - t) * 2) / 2;
+		}
+		return cameraCurve(name, t);
+	}
+
+	function fireCameraEvent(e:Dynamic):Void {
+		var name = e.name != null ? Std.string(e.name) : Std.string(e.e);
+		var p:Array<Dynamic> = e.params != null ? cast e.params : [];
+		var t:Float = e.time != null ? e.time : e.t;
+		if (p.length == 0) {
+			fireEvent(name, e.v1 != null ? Std.string(e.v1) : "", e.v2 != null ? Std.string(e.v2) : "", t);
+			return;
+		}
+		if (name == "Camera Movement") {
+			var slot = Std.int(p[0]);
+			if (slot < 0 || slot >= chars.length) return;
+			var mid = chars[slot].getMidpoint();
+			var side = slot == 1 ? -100 : 150;
+			var x = mid.x + side + (p.length > 5 ? p[5] : 0);
+			var y = mid.y - 100 + (p.length > 6 ? p[6] : 0);
+			cameraMove = null;
+			cameraPositionActive = true;
+			cameraX = x;
+			cameraY = y;
+			if (p[1] == true && Std.string(p[3]) != "CLASSIC") {
+				cameraMove = {t: t, d: Math.max(1, num(Std.string(p[2]), 0)) * Conductor.stepCrochet, x: FlxG.camera.scroll.x, y: FlxG.camera.scroll.y, ease: Std.string(p[3]), dir: Std.string(p[4])};
+			} else if (p[1] != true) {
+				FlxG.camera.scroll.set(x - FlxG.camera.width / 2, y - FlxG.camera.height / 2);
+			}
+			FlxG.camera.follow(null);
+		} else if (name == "Camera Position") {
+			var x:Float = num(Std.string(p[0]), cameraX);
+			var y:Float = num(Std.string(p[1]), cameraY);
+			if (p.length > 6 && p[6] == true) { x += cameraX; y += cameraY; }
+			cameraMove = null;
+			cameraPositionActive = true;
+			cameraX = x; cameraY = y;
+			if (p[2] == true && Std.string(p[4]) != "CLASSIC")
+				cameraMove = {t: t, d: Math.max(1, num(Std.string(p[3]), 0)) * Conductor.stepCrochet, x: FlxG.camera.scroll.x, y: FlxG.camera.scroll.y, ease: Std.string(p[4]), dir: Std.string(p[5])};
+			else if (p[2] != true)
+				FlxG.camera.scroll.set(x - FlxG.camera.width / 2, y - FlxG.camera.height / 2);
+			FlxG.camera.follow(null);
+		} else if (name == "Camera Flash") {
+			var flashColor:FlxColor = FlxColor.WHITE;
+			var rawColor = Std.string(p.length > 1 ? p[1] : "FFFFFF");
+			if (!StringTools.startsWith(rawColor, "#")) rawColor = "#" + rawColor;
+			var parsed = FlxColor.fromString(rawColor);
+			if (parsed != null) flashColor = parsed;
+			var flashSteps = p.length > 2 ? num(Std.string(p[2]), 4) : 4;
+			camHUD.flash(flashColor, flashSteps * Conductor.stepCrochet / 1000);
+		} else if (name == "Camera Zoom") {
+			if (p.length > 2 && Std.string(p[2]) == "camHUD") return;
+			cameraZoom = null;
+			var z = num(Std.string(p[1]), defaultZoom);
+			if (p[0] == false) {
+				defaultZoom = z;
+				FlxG.camera.zoom = z;
+			} else {
+				cameraZoom = {t: t, d: Math.max(1, num(Std.string(p[3]), 0)) * Conductor.stepCrochet, from: defaultZoom, to: z, ease: Std.string(p[4]), dir: Std.string(p[5])};
+			}
+		}
+	}
+
+	function updateCameraEvents():Void {
+		var now = Conductor.songPosition;
+		while (cameraIndex < cameraEvents.length) {
+			var e = cameraEvents[cameraIndex];
+			var t:Float = e.time != null ? e.time : e.t;
+			if (t > now) break;
+			cameraIndex++;
+			fireCameraEvent(e);
+		}
+		if (cameraMove != null) {
+			var k = FlxMath.bound((now - cameraMove.t) / cameraMove.d, 0, 1);
+			var a = cameraEase(cameraMove.ease, cameraMove.dir, k);
+			FlxG.camera.scroll.x = cameraMove.x + (cameraX - FlxG.camera.width / 2 - cameraMove.x) * a;
+			FlxG.camera.scroll.y = cameraMove.y + (cameraY - FlxG.camera.height / 2 - cameraMove.y) * a;
+			if (k >= 1) cameraMove = null;
+		} else if (cameraPositionActive) {
+			var f = 1 - Math.pow(0.96, FlxG.elapsed * 60);
+			FlxG.camera.scroll.x += (cameraX - FlxG.camera.width / 2 - FlxG.camera.scroll.x) * f;
+			FlxG.camera.scroll.y += (cameraY - FlxG.camera.height / 2 - FlxG.camera.scroll.y) * f;
+		}
+		if (cameraZoom != null) {
+			var k = FlxMath.bound((now - cameraZoom.t) / cameraZoom.d, 0, 1);
+			var a = cameraEase(cameraZoom.ease, cameraZoom.dir, k);
+			defaultZoom = cameraZoom.from + (cameraZoom.to - cameraZoom.from) * a;
+			FlxG.camera.zoom = defaultZoom;
+			if (k >= 1) cameraZoom = null;
+		}
+	}
+
 	function fireEvent(name:String, v1:String, v2:String, t:Float):Void {
 		if (callScript("onEvent", [name, v1, v2]))
 			return;
 		switch (name) {
 			case "Camera Focus":
+				cameraMove = null;
+				cameraPositionActive = false;
 				camSlot = Std.int(num(v1, -1));
 				moveCam(sectionMustHit(Std.int(Math.max(0, curStep) / 16)));
+				FlxG.camera.follow(camFollow, LOCKON, 0.04);
 			case "Camera Zoom":
 				var z = num(v1, defaultZoom);
 				var d = num(v2, 0);
@@ -504,6 +648,7 @@ class PlayState extends FlxState {
 			var ev = evList[evIdx++];
 			fireEvent(ev.e, ev.v1, ev.v2, ev.t);
 		}
+		updateCameraEvents();
 		var step = Math.floor(bpmStep + (Conductor.songPosition - bpmTime) / Conductor.stepCrochet + 0.001);
 		if (step != curStep) {
 			curStep = step;

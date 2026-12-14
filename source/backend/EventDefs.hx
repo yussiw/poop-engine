@@ -17,6 +17,8 @@ class EventDefs {
 
 	public static var LIST:Array<EvDef> = [
 		{name: "Camera Focus", label: "Foco da câmera", short: "CAM", color: 0xFF4C8DFF, f1: num("Slot (-1 = automático)", "-1", 1, -1, 7), f2: null},
+		{name: "Camera Movement", label: "Movimento da câmera", short: "MOV", color: 0xFF58A6FF, f1: num("Slot do personagem", "0", 1, 0, 7), f2: num("Duração (steps)", "4", 0.25, 0, 128)},
+		{name: "Camera Position", label: "Posição da câmera", short: "POS", color: 0xFF79C0FF, f1: num("Posição X", "500", 1, -4000, 4000), f2: num("Posição Y", "300", 1, -4000, 4000)},
 		{name: "Camera Zoom", label: "Zoom da câmera", short: "ZM", color: 0xFF3FB950, f1: num("Zoom", "0.9", 0.05, 0.3, 3), f2: num("Duração (s)", "0.5", 0.1, 0, 10)},
 		{name: "Zoom Bump", label: "Pulso de zoom", short: "BMP", color: 0xFFD29922, f1: num("Zoom do jogo (+)", "0.03", 0.01, -0.5, 0.5), f2: num("Zoom do HUD (+)", "0.05", 0.01, -0.5, 0.5)},
 		{name: "Camera Shake", label: "Tremer câmera", short: "SHK", color: 0xFFE5534B, f1: num("Intensidade", "0.01", 0.005, 0, 0.1), f2: num("Duração (s)", "0.3", 0.1, 0.1, 5)},
