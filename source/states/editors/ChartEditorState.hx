@@ -843,7 +843,7 @@ class ChartEditorState extends FlxState {
 		for (i in 0...6) {
 			var tid = EdTabs.ORDER[i];
 			var tb = mk(RX - 12 + i * 65, 68, 63, 24, EdTabs.NAMES[i], function() setRightTab(tid), 3);
-			tb.ui.customStyle.fontSize = EditorTheme.fontSize(12);
+			tb.ui.customStyle.fontSize = EditorTheme.uiFontSize(12);
 			tb.ui.invalidateComponentStyle();
 			tabBtns.push(tb);
 		}
