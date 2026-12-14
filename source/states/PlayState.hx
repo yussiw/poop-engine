@@ -85,6 +85,7 @@ class PlayState extends FlxState {
 	var cameraIndex:Int = 0;
 	var cameraX:Float = 0;
 	var cameraY:Float = 0;
+	var cameraPositionActive:Bool = false;
 	var cameraMove:Dynamic = null;
 	var cameraZoom:Dynamic = null;
 	var evIdx:Int = 0;
@@ -439,6 +440,7 @@ class PlayState extends FlxState {
 			var x = mid.x + side + (p.length > 5 ? p[5] : 0);
 			var y = mid.y - 100 + (p.length > 6 ? p[6] : 0);
 			cameraMove = null;
+			cameraPositionActive = true;
 			cameraX = x;
 			cameraY = y;
 			if (p[1] == true && Std.string(p[3]) != "CLASSIC") {
@@ -452,12 +454,20 @@ class PlayState extends FlxState {
 			var y:Float = num(Std.string(p[1]), cameraY);
 			if (p.length > 6 && p[6] == true) { x += cameraX; y += cameraY; }
 			cameraMove = null;
+			cameraPositionActive = true;
 			cameraX = x; cameraY = y;
 			if (p[2] == true && Std.string(p[4]) != "CLASSIC")
 				cameraMove = {t: t, d: Math.max(1, num(Std.string(p[3]), 0)) * Conductor.stepCrochet, x: FlxG.camera.scroll.x, y: FlxG.camera.scroll.y, ease: Std.string(p[4]), dir: Std.string(p[5])};
 			else if (p[2] != true)
 				FlxG.camera.scroll.set(x - FlxG.camera.width / 2, y - FlxG.camera.height / 2);
 			FlxG.camera.follow(null);
+		} else if (name == "Camera Flash") {
+			var flashColor:FlxColor = FlxColor.WHITE;
+			var rawColor = Std.string(p.length > 1 ? p[1] : "FFFFFF");
+			var parsed = FlxColor.fromString(rawColor);
+			if (parsed != null) flashColor = parsed;
+			var flashSteps = p.length > 2 ? num(Std.string(p[2]), 4) : 4;
+			camHUD.flash(flashColor, flashSteps * Conductor.stepCrochet / 1000);
 		} else if (name == "Camera Zoom") {
 			if (p.length > 2 && Std.string(p[2]) == "camHUD") return;
 			cameraZoom = null;
@@ -486,7 +496,7 @@ class PlayState extends FlxState {
 			FlxG.camera.scroll.x = cameraMove.x + (cameraX - FlxG.camera.width / 2 - cameraMove.x) * a;
 			FlxG.camera.scroll.y = cameraMove.y + (cameraY - FlxG.camera.height / 2 - cameraMove.y) * a;
 			if (k >= 1) cameraMove = null;
-		} else if (cameraIndex > 0) {
+		} else if (cameraPositionActive) {
 			var f = 1 - Math.pow(0.96, FlxG.elapsed * 60);
 			FlxG.camera.scroll.x += (cameraX - FlxG.camera.width / 2 - FlxG.camera.scroll.x) * f;
 			FlxG.camera.scroll.y += (cameraY - FlxG.camera.height / 2 - FlxG.camera.scroll.y) * f;
