@@ -104,12 +104,8 @@ class MiniUi {
 				t.t.visible = tabSel[t.grp] == t.tab;
 	}
 
-	public function setLabel(b:MiniBtn, label:String):Void {
-		var max = Std.int((b.w - 8) / (b.fs * 0.6));
-		if (label.length > max && max > 3)
-			label = label.substr(0, max - 2) + "..";
-		b.ui.text = label;
-	}
+	public function setLabel(b:MiniBtn, label:String):Void
+		EditorTheme.setText(b.ui, label);
 
 	function read():Void {
 		just = false;
