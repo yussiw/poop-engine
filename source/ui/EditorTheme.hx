@@ -57,13 +57,38 @@ class EditorTheme {
 		b.top = y;
 		b.width = w;
 		b.height = h;
-		b.text = label;
 		b.allowFocus = false;
 		b.styleNames = "ed-btn";
 		b.customStyle.fontName = FlxAssets.FONT_DEFAULT;
 		b.customStyle.fontSize = fontSize(size);
 		b.invalidateComponentStyle();
+		setText(b, label);
 		return b;
+	}
+
+	static var meter:FlxText;
+
+	static function textWidth(label:String, fs:Int):Float {
+		if (meter == null) {
+			meter = new FlxText(0, 0, 0, "", fs);
+			meter.antialiasing = false;
+		}
+		meter.setFormat(FlxAssets.FONT_DEFAULT, fs, 0xFFFFFFFF);
+		meter.text = label;
+		return meter.textField.textWidth;
+	}
+
+	/** Poe o texto no botao medindo a largura real da fonte; se nao couber, corta e poe ".." no fim. */
+	public static function setText(b:Button, label:String):Void {
+		var fs:Int = b.customStyle.fontSize != null ? Std.int(b.customStyle.fontSize) : 16;
+		var room = b.width - 10; // folga pras bordas do botao
+		if (label.length > 1 && room > 0 && textWidth(label, fs) > room) {
+			while (label.length > 1 && textWidth(label + "..", fs) > room)
+				label = label.substr(0, label.length - 1);
+			label += "..";
+		}
+		if (b.text != label)
+			b.text = label;
 	}
 
 	/** kind: "", "primary", "danger", "active", "muted", "toggled" */
