@@ -11,6 +11,8 @@ class CamDirector {
 	public var active:Bool = false;
 	public var x:Float = 0;
 	public var y:Float = 0;
+	// tempo (ms) do último evento de câmera livre; usado pra devolver a câmera pra seção
+	public var lastT:Float = -1e9;
 
 	var move:CamTween;
 	var zoom:{t:Float, d:Float, from:Float, to:Float, ease:String, dir:String, hud:Bool};
@@ -45,12 +47,20 @@ class CamDirector {
 
 	public function goTo(cam:FlxCamera, tx:Float, ty:Float, smooth:Bool, steps:Float, name:String, dir:String, time:Float):Void {
 		move = null;
+		active = true;
+		lastT = time;
 		x = tx;
 		y = ty;
 		if (!smooth || (name != "CLASSIC" && steps <= 0)) {
 			cam.scroll.set(tx - cam.width / 2, ty - cam.height / 2);
 		} else if (name != "CLASSIC")
 			move = {t: time, d: steps * Conductor.stepCrochet, x: cam.scroll.x, y: cam.scroll.y, ease: name, dir: dir};
+	}
+
+	/** Solta a câmera livre: quem controla de novo é o mustHitSection / camFollow (e os scripts). */
+	public function release():Void {
+		active = false;
+		move = null;
 	}
 
 	public function zoomTo(from:Float, to:Float, steps:Float, name:String, dir:String, time:Float, hud:Bool):Void
