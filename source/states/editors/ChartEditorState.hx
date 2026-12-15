@@ -1044,14 +1044,14 @@ class ChartEditorState extends FlxState {
 			+ (sel.length > 0 ? "\nSelected  " + sel.length : "");
 		bpmTxt.text = Std.string(Math.round(bpm * 100) / 100);
 		speedTxt.text = Std.string(Math.round(speed * 10) / 10);
-		snapBtn.ui.text = "Snap 1/" + QUANTS[quantIdx];
-		zoomBtn.ui.text = "Zoom " + Math.round(ZOOMS[zoomIdx] * 100) + "%";
-		focusBtn.ui.text = "Camera: " + (mustAt(sec) ? "Player" : "Opponent");
-		playBtn.ui.text = playing ? "Pause" : "Play";
-		metroBtn.ui.text = onOff(metroOn, "Metronome");
-		hitBtn.ui.text = onOff(hitOn, "Note sounds");
-		voicesBtn.ui.text = onOff(voicesOn, "Voices");
-		instBtn.ui.text = onOff(instOn, "Instrumental");
+		EditorTheme.setText(snapBtn.ui, "Snap 1/" + QUANTS[quantIdx]);
+		EditorTheme.setText(zoomBtn.ui, "Zoom " + Math.round(ZOOMS[zoomIdx] * 100) + "%");
+		EditorTheme.setText(focusBtn.ui, "Camera: " + (mustAt(sec) ? "Player" : "Opponent"));
+		EditorTheme.setText(playBtn.ui, playing ? "Pause" : "Play");
+		EditorTheme.setText(metroBtn.ui, onOff(metroOn, "Metronome"));
+		EditorTheme.setText(hitBtn.ui, onOff(hitOn, "Note sounds"));
+		EditorTheme.setText(voicesBtn.ui, onOff(voicesOn, "Voices"));
+		EditorTheme.setText(instBtn.ui, onOff(instOn, "Instrumental"));
 		metroBtn.act = metroOn;
 		hitBtn.act = hitOn;
 		voicesBtn.act = voicesOn;
@@ -1071,7 +1071,7 @@ class ChartEditorState extends FlxState {
 		var file = camTab ? "camera.json" : "events.json";
 		evInfoTxt.text = (selEv == null ? "Nenhum evento selecionado." : "Step " + (Math.round(selEv.step * 100) / 100) + "  ·  " + (ed != null ? ed.label : selEv.name))
 			+ "\n" + file + ": " + total;
-		evTypeBtn.ui.text = selEv == null ? "—" : (ed != null ? ed.label : selEv.name);
+		EditorTheme.setText(evTypeBtn.ui, selEv == null ? "—" : (ed != null ? ed.label : selEv.name));
 		for (i in 0...evRows.length) {
 			var f = evFieldOf(i);
 			var val = "—";
@@ -1079,13 +1079,13 @@ class ChartEditorState extends FlxState {
 				var v:Dynamic = selEv.p[i];
 				val = f.label + ": " + (v == null ? "—" : f.kind == 3 ? (v == true || v == "true" ? "sim" : "não") : Std.string(v));
 			}
-			evRows[i].ui.text = val;
+			EditorTheme.setText(evRows[i].ui, val);
 			evRows[i].act = true;
 		}
-		slotBtn.ui.text = "Slot " + selSlot + ": " + slotName(selSlot);
-		charBtn.ui.text = slots[selSlot].id;
-		dxBtn.ui.text = selSlot >= 2 ? "X " + slots[selSlot].dx : "—";
-		dyBtn.ui.text = selSlot >= 2 ? "Y " + slots[selSlot].dy : "—";
+		EditorTheme.setText(slotBtn.ui, "Slot " + selSlot + ": " + slotName(selSlot));
+		EditorTheme.setText(charBtn.ui, slots[selSlot].id);
+		EditorTheme.setText(dxBtn.ui, selSlot >= 2 ? "X " + slots[selSlot].dx : "—");
+		EditorTheme.setText(dyBtn.ui, selSlot >= 2 ? "Y " + slots[selSlot].dy : "—");
 		slotSwatch.color = SLOT_COLORS[selSlot % SLOT_COLORS.length] & 0xFFFFFF;
 		for (bb in [evTypeBtn, slotBtn, charBtn, dxBtn, dyBtn])
 			bb.act = true;
