@@ -346,15 +346,6 @@ class PlayState extends FlxState {
 	function loadEvents():Void {
 		for (e in SongEvents.load(songId, chart, chart.bpm))
 			(SongEvents.isCam(e.name) ? camList : evList).push(e);
-		// se a música tem movimentos próprios, a câmera não troca mais sozinha por seção
-		for (e in camList)
-			if (e.name == "Camera Movement" || e.name == "Camera Position")
-				camDir.active = true;
-		if (camDir.active) {
-			camDir.x = camFollow.x;
-			camDir.y = camFollow.y;
-			FlxG.camera.follow(null);
-		}
 	}
 
 	function focusPoint(slot:Int):Array<Float> {
@@ -372,9 +363,11 @@ class PlayState extends FlxState {
 		var cam = FlxG.camera;
 		switch (ev.name) {
 			case "Camera Movement":
+				FlxG.camera.follow(null);
 				var pt = focusPoint(Std.int(n(p[0], 1)));
 				camDir.goTo(cam, pt[0] + n(p[5], 0), pt[1] + n(p[6], 0), p[1] != false, n(p[2], 4), Std.string(p[3]), Std.string(p[4]), ev.t);
 			case "Camera Position":
+				FlxG.camera.follow(null);
 				var rel = p[6] == true;
 				camDir.goTo(cam, (rel ? camDir.x : 0) + n(p[0], 0), (rel ? camDir.y : 0) + n(p[1], 0), p[2] != false, n(p[3], 4), Std.string(p[4]), Std.string(p[5]), ev.t);
 			case "Camera Zoom":
@@ -405,12 +398,8 @@ class PlayState extends FlxState {
 				camHUD.zoom += n(p[1], 0.05);
 			case "Camera Focus":
 				camSlot = Std.int(n(p[0], -1));
-				if (camDir.active) {
-					var slot = camSlot >= 0 ? camSlot : (sectionMustHit(Std.int(Math.max(0, curStep) / 16)) ? 1 : 0);
-					var pt = focusPoint(slot);
-					camDir.goTo(cam, pt[0], pt[1], true, 0, "CLASSIC", "In", ev.t);
-				} else
-					moveCam(sectionMustHit(Std.int(Math.max(0, curStep) / 16)));
+				releaseFreeCam();
+				moveCam(sectionMustHit(Std.int(Math.max(0, curStep) / 16)));
 			default:
 		}
 	}
@@ -619,9 +608,35 @@ class PlayState extends FlxState {
 		}
 	}
 
+	/** Devolve a câmera pro mustHitSection/camFollow (e pros scripts). Scripts podem chamar game.releaseFreeCam(). */
+	public function releaseFreeCam():Void {
+		if (!camDir.active)
+			return;
+		camDir.release();
+		FlxG.camera.follow(camFollow, LOCKON, 0.04);
+	}
+
+	// a câmera livre dura até a próxima troca de seção, a não ser que chegue outro evento de câmera nela
+	function freeCamExpired():Bool {
+		if (!camDir.active)
+			return false;
+		var half = Conductor.stepCrochet * 0.5;
+		if (Conductor.songPosition - camDir.lastT <= half)
+			return false;
+		if (camEvIdx < camList.length) {
+			var nx = camList[camEvIdx];
+			if ((nx.name == "Camera Movement" || nx.name == "Camera Position") && nx.t <= Conductor.songPosition + Conductor.stepCrochet)
+				return false;
+		}
+		return true;
+	}
+
 	function stepHit(s:Int):Void {
-		if (s >= 0 && s % 16 == 0)
+		if (s >= 0 && s % 16 == 0) {
+			if (freeCamExpired())
+				releaseFreeCam();
 			moveCam(sectionMustHit(Std.int(s / 16)));
+		}
 		callScript("onStepHit", [s]);
 	}
 	function beatHit(b:Int):Void {
