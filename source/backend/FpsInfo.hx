@@ -87,10 +87,20 @@ class FpsInfo extends TextField {
 	}
 
 	function rescale():Void {
-		var st = Lib.current != null ? Lib.current.stage : null;
-		if (st == null || st.stageHeight <= 0)
+		var root = Lib.current;
+		if (root == null || root.numChildren == 0)
 			return;
-		var s = Math.max(1, st.stageHeight / 720);
+
+		// O FPS fica ancorado na área real do FlxGame, não no canto da janela.
+		var game = root.getChildAt(0);
+		var sx = game.scaleX;
+		var sy = game.scaleY;
+		if (sx <= 0 || sy <= 0)
+			return;
+
+		var s = sy;
+		x = game.x + 10 * sx;
+		y = game.y + 3 * sy;
 		if (s != lastScale) {
 			lastScale = s;
 			scaleX = scaleY = s;
