@@ -77,7 +77,6 @@ class PlayState extends FlxState {
 	public var iconP1:FlxSprite;
 	public var iconP2:FlxSprite;
 	public var scoreTxt:FlxText;
-	public var watermark:FlxText;
 	public var accuracy:Float = 0;
 	var camFollow:FlxObject;
 	public var defaultZoom:Float = 0.9;
@@ -246,11 +245,6 @@ class PlayState extends FlxState {
 		scoreTxt.cameras = [camHUD];
 		add(scoreTxt);
 		updateScore();
-		var wmark = watermark = new FlxText(4, hbBG.y + 50, 0, songName + " - " + difficulty.toUpperCase() + " | Poop Engine", 16);
-		wmark.setFormat(Paths.font("vcr.ttf"), 16, FlxColor.WHITE, FlxTextAlign.LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
-		wmark.borderSize = 1.25;
-		wmark.cameras = [camHUD];
-		add(wmark);
 
 		callScript("onCreatePost");
 
