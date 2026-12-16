@@ -7,3 +7,4 @@ title screem que
 android-back-key: 2026-12-13
 camera editor yay
 camera fix
+playstate
