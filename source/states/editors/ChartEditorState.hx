@@ -34,7 +34,7 @@ import sys.io.File;
 
 typedef EdNote = {step:Float, lane:Int, sus:Float, ch:Int};
 typedef EdEvent = {step:Float, name:String, p:Array<Dynamic>};
-typedef EdSlot = {id:String, dx:Float, dy:Float};
+typedef EdSlot = {id:String, dx:Float, dy:Float, ?pos:String};
 
 typedef EdBtn = {
 	ui:Button,
@@ -133,6 +133,7 @@ class ChartEditorState extends FlxState {
 	var rowParts:Array<Array<EdBtn>> = [];
 	var slotBtn:EdBtn;
 	var charBtn:EdBtn;
+	var posBtn:EdBtn;
 	var dxBtn:EdBtn;
 	var dyBtn:EdBtn;
 	var slotSwatch:FlxSprite;
@@ -317,14 +318,14 @@ class ChartEditorState extends FlxState {
 		speed = songObj.speed != null ? songObj.speed : 2;
 
 		slots = [
-			{id: songObj.player2 != null ? Std.string(songObj.player2) : "dad", dx: 0, dy: 0},
-			{id: songObj.player1 != null ? Std.string(songObj.player1) : "bf", dx: 0, dy: 0}
+			{id: songObj.player2 != null ? Std.string(songObj.player2) : "dad", dx: 0, dy: 0, pos: songObj.player2Pos != null ? Std.string(songObj.player2Pos) : null},
+			{id: songObj.player1 != null ? Std.string(songObj.player1) : "bf", dx: 0, dy: 0, pos: songObj.player1Pos != null ? Std.string(songObj.player1Pos) : null}
 		];
 		var exl:Array<Dynamic> = songObj.chars != null ? songObj.chars : [];
 		for (c in exl) {
 			var cdx:Float = c.dx != null ? c.dx : 0;
 			var cdy:Float = c.dy != null ? c.dy : 0;
-			slots.push({id: Std.string(c.id), dx: cdx, dy: cdy});
+			slots.push({id: Std.string(c.id), dx: cdx, dy: cdy, pos: c.pos != null ? Std.string(c.pos) : null});
 		}
 		selSlot = 0;
 		selEv = null;
@@ -940,19 +941,22 @@ class ChartEditorState extends FlxState {
 		label(RX, 104, RW, 11, C_MUTED, FlxTextAlign.LEFT, 3).text = "SLOT (color = note corner mark)";
 		slotSwatch = panel(RX + RW - 20, 103, 20, 12, 0xFFFFFFFF);
 		slotBtn = triRow(120, 3, function() castStepSlot(-1), function() castStepSlot(1));
-		label(RX, 156, RW, 11, C_MUTED, FlxTextAlign.LEFT, 3).text = "SLOT CHARACTER";
-		charBtn = triRow(172, 3, function() castStepChar(-1), function() castStepChar(1));
+		label(RX, 152, RW, 11, C_MUTED, FlxTextAlign.LEFT, 3).text = "SLOT CHARACTER";
+		charBtn = triRow(166, 3, function() castStepChar(-1), function() castStepChar(1));
+		label(RX, 198, RW, 11, C_MUTED, FlxTextAlign.LEFT, 3).text = "STAGE POINT (dad / bf / gf)";
+		posBtn = triRow(212, 3, function() castStepPos(-1), function() castStepPos(1));
 		var isExtra = function() return selSlot >= 2;
-		label(RX, 208, RW, 11, C_MUTED, FlxTextAlign.LEFT, 3).text = "X / Y POSITION (slot 3+)";
-		dxBtn = triRow(224, 3, function() castMove(0, -20), function() castMove(0, 20), isExtra);
-		dyBtn = triRow(256, 3, function() castMove(1, -20), function() castMove(1, 20), isExtra);
-		enableWhen(mk(RX, 292, RW, 28, "+ Add character", castAdd, 1, 14, 3), function() return slots.length < 8);
-		enableWhen(mk(RX, 324, RW, 28, "Remove slot", castRemove, 2, 14, 3), isExtra);
-		label(RX, 362, RW, 11, C_MUTED, FlxTextAlign.LEFT, 3).text = "WHO SINGS THE NOTES";
-		enableWhen(mk(RX, 378, RW, 28, "Assign to selection", function() assignNotes(sel, selSlot), 0, 13, 3), function() return sel.length > 0);
-		mk(RX, 410, RW, 28, "Assign to section", function() assignNotes(notesInSection(curSection()), selSlot), 0, 13, 3);
-		enableWhen(mk(RX, 442, RW, 28, "Reset selection", function() assignNotes(sel, -1), 0, 13, 3), function() return sel.length > 0);
-		label(RX, 478, RW, 11, C_MUTED, FlxTextAlign.LEFT, 3).text = "Unassigned notes use the side's Player/Opponent.";
+		label(RX, 244, RW, 11, C_MUTED, FlxTextAlign.LEFT, 3).text = "X / Y OFFSET (slot 3+)";
+		dxBtn = triRow(258, 3, function() castMove(0, -20), function() castMove(0, 20), isExtra);
+		dyBtn = triRow(288, 3, function() castMove(1, -20), function() castMove(1, 20), isExtra);
+		var half = (RW - 8) / 2;
+		enableWhen(mk(RX, 322, half, 28, "+ Add slot", castAdd, 1, 14, 3), function() return slots.length < 8);
+		enableWhen(mk(RX + half + 8, 322, half, 28, "Remove slot", castRemove, 2, 14, 3), isExtra);
+		label(RX, 356, RW, 11, C_MUTED, FlxTextAlign.LEFT, 3).text = "WHO SINGS THE NOTES";
+		enableWhen(mk(RX, 370, RW, 28, "Assign to selection", function() assignNotes(sel, selSlot), 0, 13, 3), function() return sel.length > 0);
+		mk(RX, 400, RW, 28, "Assign to section", function() assignNotes(notesInSection(curSection()), selSlot), 0, 13, 3);
+		enableWhen(mk(RX, 430, RW, 28, "Reset selection", function() assignNotes(sel, -1), 0, 13, 3), function() return sel.length > 0);
+		label(RX, 464, RW, 11, C_MUTED, FlxTextAlign.LEFT, 3).text = "Unassigned notes use the side's Player/Opponent.";
 		setRightTab(rightTab);
 		setMenu(-1);
 
@@ -1084,10 +1088,11 @@ class ChartEditorState extends FlxState {
 		}
 		EditorTheme.setText(slotBtn.ui, "Slot " + selSlot + ": " + slotName(selSlot));
 		EditorTheme.setText(charBtn.ui, slots[selSlot].id);
+		EditorTheme.setText(posBtn.ui, slots[selSlot].pos != null ? slots[selSlot].pos : "default (" + defaultPoint(selSlot) + ")");
 		EditorTheme.setText(dxBtn.ui, selSlot >= 2 ? "X " + slots[selSlot].dx : "—");
 		EditorTheme.setText(dyBtn.ui, selSlot >= 2 ? "Y " + slots[selSlot].dy : "—");
 		slotSwatch.color = SLOT_COLORS[selSlot % SLOT_COLORS.length] & 0xFFFFFF;
-		for (bb in [evTypeBtn, slotBtn, charBtn, dxBtn, dyBtn])
+		for (bb in [evTypeBtn, slotBtn, charBtn, posBtn, dxBtn, dyBtn])
 			bb.act = true;
 		// esconde as linhas que o evento não usa
 		if (rightTab == EdTabs.CAMERA || rightTab == EdTabs.EVENTS) {
@@ -1116,7 +1121,7 @@ class ChartEditorState extends FlxState {
 			ev.push({step: e.step, name: e.name, p: e.p.copy()});
 		var sl:Array<EdSlot> = [];
 		for (sx in slots)
-			sl.push({id: sx.id, dx: sx.dx, dy: sx.dy});
+			sl.push({id: sx.id, dx: sx.dx, dy: sx.dy, pos: sx.pos});
 		return {notes: c, must: must.copy(), events: ev, slots: sl};
 	}
 	function pushUndo():Void {
@@ -1838,6 +1843,19 @@ class ChartEditorState extends FlxState {
 		setStatus(slotName(selSlot) + " agora é \"" + ids[i] + "\".");
 	}
 
+	function defaultPoint(i:Int):String
+		return i == 0 ? "dad" : (i == 1 ? "bf" : "gf");
+
+	// alterna: padrao -> dad -> bf -> gf (so grava no chart quando nao e o padrao)
+	function castStepPos(d:Int):Void {
+		var opts:Array<String> = [null, "dad", "bf", "gf"];
+		var i = opts.indexOf(slots[selSlot].pos);
+		i = (i < 0 ? 0 : i + d + opts.length) % opts.length;
+		pushUndo();
+		slots[selSlot].pos = opts[i];
+		markDirty();
+	}
+
 	function castMove(axis:Int, d:Float):Void {
 		if (selSlot < 2)
 			return;
@@ -2012,9 +2030,21 @@ class ChartEditorState extends FlxState {
 			Reflect.setField(out, "notes", secs);
 			Reflect.setField(out, "player2", slots[0].id);
 			Reflect.setField(out, "player1", slots[1].id);
+			if (slots[0].pos != null)
+				Reflect.setField(out, "player2Pos", slots[0].pos);
+			else
+				Reflect.deleteField(out, "player2Pos");
+			if (slots[1].pos != null)
+				Reflect.setField(out, "player1Pos", slots[1].pos);
+			else
+				Reflect.deleteField(out, "player1Pos");
 			var exs:Array<Dynamic> = [];
-			for (i in 2...slots.length)
-				exs.push({id: slots[i].id, dx: slots[i].dx, dy: slots[i].dy});
+			for (i in 2...slots.length) {
+				var ex:Dynamic = {id: slots[i].id, dx: slots[i].dx, dy: slots[i].dy};
+				if (slots[i].pos != null)
+					Reflect.setField(ex, "pos", slots[i].pos);
+				exs.push(ex);
+			}
 			Reflect.setField(out, "chars", exs);
 			Reflect.deleteField(out, "events"); // agora ficam em arquivos separados
 

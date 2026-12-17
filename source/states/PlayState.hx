@@ -7,6 +7,7 @@ import backend.Highscore;
 import backend.Lang;
 import backend.Options;
 import backend.Paths;
+import backend.StagePoint;
 import backend.Song;
 import backend.SongEvents;
 import objects.Character;
@@ -158,20 +159,21 @@ class PlayState extends FlxState {
 			else
 				add(s);
 		}
-		var dadPos:Array<Float> = stageData.dad;
-		var bfPos:Array<Float> = stageData.bf;
-		var ax:Float = stageData.gf != null ? stageData.gf[0] : (dadPos[0] + bfPos[0]) / 2;
-		var ay:Float = stageData.gf != null ? stageData.gf[1] : Math.min(dadPos[1], bfPos[1]);
-		// A posicao vem do slot (stage), nao de quem e o personagem: quem estiver no slot do oponente fica em "dad".
-		dad = Character.create(dadPos[0], dadPos[1], chart.player2, false);
-		bf = Character.create(bfPos[0], bfPos[1], chart.player1, true);
+		var oppPt = StagePoint.get(stageData, chart.player2Pos, "dad");
+		var bfPt = StagePoint.get(stageData, chart.player1Pos, "bf");
+		dad = Character.create(oppPt[0], oppPt[1], chart.player2, false);
+		bf = Character.create(bfPt[0], bfPt[1], chart.player1, true);
 		chars = [dad, bf];
 		var exArr:Array<Dynamic> = chart.chars != null ? chart.chars : [];
+		var gfPt = StagePoint.get(stageData, "gf", "gf");
+		var ax:Float = gfPt[0];
+		var ay:Float = gfPt[1];
 		gfPoint = [ax + 200, ay + 200];
 		for (ec in exArr) {
 			var ox:Float = ec.dx != null ? ec.dx : 0;
 			var oy:Float = ec.dy != null ? ec.dy : 0;
-			var c = Character.create(ax + ox, ay + oy, Std.string(ec.id), false);
+			var pt = StagePoint.get(stageData, ec.pos, "gf");
+			var c = Character.create(pt[0] + ox, pt[1] + oy, Std.string(ec.id), false);
 			chars.push(c);
 			add(c);
 		}

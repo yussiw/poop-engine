@@ -1,5 +1,6 @@
 package states.editors;
 
+import backend.StagePoint;
 import backend.Controls;
 import backend.Options;
 import backend.Paths;
@@ -14,7 +15,7 @@ import flixel.util.FlxColor;
 // Mostra o palco como o jogo mostraria; arraste pra mirar a câmera.
 class CameraPickSubState extends FlxSubState {
 	var stageName:String;
-	var people:Array<{id:String, dx:Float, dy:Float}>;
+	var people:Array<{id:String, dx:Float, dy:Float, ?pos:String}>;
 	var slot:Int;
 	var startX:Float;
 	var startY:Float;
@@ -35,7 +36,7 @@ class CameraPickSubState extends FlxSubState {
 	var buttons:Array<{s:FlxSprite, cb:Void->Void}> = [];
 
 	// slot >= 0: x/y são offsets do personagem. offset=true sem slot: deslocamento relativo
-	public function new(stageName:String, people:Array<{id:String, dx:Float, dy:Float}>, slot:Int, x:Float, y:Float, offset:Bool, zoom:Null<Float>, done:Float->Float->Void) {
+	public function new(stageName:String, people:Array<{id:String, dx:Float, dy:Float, ?pos:String}>, slot:Int, x:Float, y:Float, offset:Bool, zoom:Null<Float>, done:Float->Float->Void) {
 		super();
 		this.stageName = stageName;
 		this.people = people;
@@ -82,16 +83,19 @@ class CameraPickSubState extends FlxSubState {
 				add(s);
 		}
 
-		var dadPos:Array<Float> = st.dad;
-		var bfPos:Array<Float> = st.bf;
-		var ax:Float = st.gf != null ? st.gf[0] : (dadPos[0] + bfPos[0]) / 2;
-		var ay:Float = st.gf != null ? st.gf[1] : Math.min(dadPos[1], bfPos[1]);
+		var oppPt = StagePoint.get(st, people[0].pos, "dad");
+		var bfPt = StagePoint.get(st, people[1].pos, "bf");
+		var gfPt = StagePoint.get(st, "gf", "gf");
+		var ax:Float = gfPt[0];
+		var ay:Float = gfPt[1];
 		var chars:Array<Character> = [
-			Character.create(dadPos[0], dadPos[1], people[0].id, false),
-			Character.create(bfPos[0], bfPos[1], people[1].id, true)
+			Character.create(oppPt[0], oppPt[1], people[0].id, false),
+			Character.create(bfPt[0], bfPt[1], people[1].id, true)
 		];
-		for (i in 2...people.length)
-			chars.push(Character.create(ax + people[i].dx, ay + people[i].dy, people[i].id, false));
+		for (i in 2...people.length) {
+			var pt = StagePoint.get(st, people[i].pos, "gf");
+			chars.push(Character.create(pt[0] + people[i].dx, pt[1] + people[i].dy, people[i].id, false));
+		}
 		var order = [for (i in 2...chars.length) i].concat([0, 1]);
 		for (i in order) {
 			chars[i].cameras = [world];
