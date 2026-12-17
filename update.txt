@@ -10,4 +10,4 @@ camera fix
 playstate
 story-mode-atlas: 2026-12-16 story mode original, atlas do animate (dad/gf), tutorial no lugar da demo, fps dentro da janela
 bluhh
-2
+options fiz
