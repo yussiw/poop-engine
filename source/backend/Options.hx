@@ -212,7 +212,7 @@ class Options {
 	}
 
 	public static function valueText(d:OptionDef):String {
-		var v = get(d.id);
+		var v:Dynamic = get(d.id);
 		return switch (d.type) {
 			case "info", "action": d.value != null && Reflect.isFunction(d.value) ? Std.string(Reflect.callMethod(null, d.value, [])) : "";
 			case "bool": Lang.get(v == true ? "common.on" : "common.off");
