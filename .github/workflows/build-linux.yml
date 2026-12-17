@@ -40,6 +40,7 @@ jobs:
           haxelib git thx.core https://github.com/fponticelli/thx.core.git 2bf2b992e06159510f595554e6b952e47922f128
           haxelib git thx.semver https://github.com/fponticelli/thx.semver.git bdb191fe7cf745c02a980749906dbf22719e200b
           haxelib install jsonpath --quiet
+          haxelib git flixel-animate https://github.com/MaybeMaru/flixel-animate.git dcaa33ca8845f23d7c4c441025cecaacc91b0eff
           haxelib install jsonpatch --quiet
           haxelib git polymod https://github.com/FunkinCrew/polymod.git acfdc2e26722f20339a2bc0cc8cd7dd5fe0c6b5e
           haxelib install hxcpp --quiet

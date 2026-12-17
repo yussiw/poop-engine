@@ -50,6 +50,7 @@
   "pause.exit": "Exit to menu",
   "pause.difficulty": "NORMAL",
   "freeplay.best": "PERSONAL BEST:",
+  "story.score": "WEEK SCORE:",
   "mods.hint": "up/down = choose | tap selected = apply\nright = back | left = reload list\n",
   "mods.active": "ACTIVE MOD: ",
   "mods.base": "(base)",

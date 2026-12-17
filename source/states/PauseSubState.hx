@@ -80,7 +80,7 @@ class PauseSubState extends FlxSubState {
 			case 1:
 				TransitionSubState.go(new PlayState());
 			default:
-				TransitionSubState.go(new FreeplayState());
+				TransitionSubState.go(PlayState.exitState());
 		}
 	}
 	override function update(elapsed:Float):Void {

@@ -1,0 +1,14 @@
+{
+ "name": "Tutorial",
+ "storyName": "",
+ "order": 0,
+ "songs": [
+  "tutorial"
+ ],
+ "weekCharacters": [
+  "",
+  "bf",
+  "gf"
+ ],
+ "locked": false
+}

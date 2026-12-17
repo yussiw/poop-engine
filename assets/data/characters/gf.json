@@ -1,0 +1,160 @@
+{
+ "atlas": "characters/gf",
+ "icon": "gf",
+ "healthColor": [
+  165,
+  0,
+  77
+ ],
+ "idle": "danceLeft",
+ "singSteps": 4,
+ "flipX": false,
+ "swapSing": false,
+ "scale": 1,
+ "anims": [
+  {
+   "name": "danceLeft",
+   "label": "Idle",
+   "fps": 24,
+   "loop": false,
+   "offsets": [
+    0,
+    0
+   ],
+   "indices": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14
+   ]
+  },
+  {
+   "name": "danceRight",
+   "label": "Idle",
+   "fps": 24,
+   "loop": false,
+   "offsets": [
+    0,
+    0
+   ],
+   "indices": [
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29
+   ]
+  },
+  {
+   "name": "singLEFT",
+   "label": "Left",
+   "fps": 24,
+   "loop": false,
+   "offsets": [
+    0,
+    0
+   ]
+  },
+  {
+   "name": "singDOWN",
+   "label": "Down",
+   "fps": 24,
+   "loop": false,
+   "offsets": [
+    0,
+    0
+   ]
+  },
+  {
+   "name": "singUP",
+   "label": "Up",
+   "fps": 24,
+   "loop": false,
+   "offsets": [
+    0,
+    0
+   ]
+  },
+  {
+   "name": "singRIGHT",
+   "label": "Right",
+   "fps": 24,
+   "loop": false,
+   "offsets": [
+    0,
+    0
+   ]
+  },
+  {
+   "name": "hey",
+   "label": "Cheer",
+   "fps": 24,
+   "loop": false,
+   "offsets": [
+    0,
+    0
+   ]
+  },
+  {
+   "name": "sad",
+   "label": "Crying",
+   "fps": 24,
+   "loop": false,
+   "offsets": [
+    0,
+    0
+   ]
+  },
+  {
+   "name": "scared",
+   "label": "Fear",
+   "fps": 24,
+   "loop": false,
+   "offsets": [
+    0,
+    0
+   ]
+  },
+  {
+   "name": "hairBlow",
+   "label": "Idle (Hair blowing)",
+   "fps": 24,
+   "loop": true,
+   "offsets": [
+    0,
+    0
+   ]
+  },
+  {
+   "name": "hairFall",
+   "label": "Hair landing",
+   "fps": 24,
+   "loop": false,
+   "offsets": [
+    0,
+    0
+   ]
+  }
+ ]
+}

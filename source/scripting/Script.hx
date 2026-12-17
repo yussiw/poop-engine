@@ -247,7 +247,8 @@ class Script {
 				case "play", "playstate": new states.PlayState();
 				case "editor", "chart": new states.editors.ChartPickState();
 				case "credits": new states.CreditsState();
-				case "story", "comingsoon": new states.ComingSoonState();
+				case "story": new states.StoryMenuState();
+				case "comingsoon": new states.ComingSoonState();
 				default: null;
 			}
 			// nao e um state nativo: tenta um script data/states/<nome>.hx do mod
@@ -333,6 +334,7 @@ class Script {
 		g.set("ModSubState", states.ModSubState);
 		g.set("MainMenuState", states.MainMenuState);
 		g.set("FreeplayState", states.FreeplayState);
+		g.set("StoryMenuState", states.StoryMenuState);
 		g.set("OptionsState", states.OptionsState);
 		g.set("ModSelectState", states.ModSelectState);
 		g.set("TransitionSubState", states.TransitionSubState);

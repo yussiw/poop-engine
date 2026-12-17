@@ -47,6 +47,6 @@ class GameOverSubState extends FlxSubState {
 				FlxG.camera.fade(FlxColor.BLACK, 2, false, function() FlxG.resetState());
 			});
 		} else if (Controls.swipeRight || Controls.back)
-			TransitionSubState.go(new FreeplayState());
+			TransitionSubState.go(PlayState.exitState());
 	}
 }

@@ -107,6 +107,7 @@ class FreeplayState extends FlxState {
 			return;
 		leaving = true;
 		FlxG.sound.play(Paths.sfx("menu/confirm"), 0.7);
+		PlayState.isStoryMode = false;
 		PlayState.songId = songs[curSelected].id;
 		if (FlxG.sound.music != null)
 			FlxG.sound.music.stop();

@@ -1,0 +1,15 @@
+{
+ "name": "Tutorial",
+ "bpm": 100,
+ "speed": 1,
+ "player1": "bf",
+ "player2": "gf",
+ "stage": "default",
+ "icon": "gf",
+ "color": "#A5004D",
+ "difficulties": [
+  "easy",
+  "normal",
+  "hard"
+ ]
+}

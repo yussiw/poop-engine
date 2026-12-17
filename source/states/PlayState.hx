@@ -36,9 +36,19 @@ typedef NoteData = {t:Float, d:Int, sus:Float, p:Bool, ch:Int};
 
 @:keep
 class PlayState extends FlxState {
-	public static var songId:String = "demo";
+	public static var songId:String = "tutorial";
 	public static var difficulty:String = "normal";
 	public static var instance:PlayState;
+
+	// Story Mode: playlist da semana, id da semana e pontuação acumulada
+	public static var isStoryMode:Bool = false;
+	public static var storyPlaylist:Array<String> = [];
+	public static var storyWeek:String = "";
+	public static var campaignScore:Int = 0;
+
+	// pra onde voltar ao sair da música (pausa, game over, fim)
+	public static function exitState():flixel.FlxState
+		return isStoryMode ? new StoryMenuState() : new FreeplayState();
 
 	public var camHUD:FlxCamera;
 	public var chart:Dynamic;
@@ -491,6 +501,19 @@ class PlayState extends FlxState {
 	function endSong():Void {
 		if (callScript("onSongEnd"))
 			return;
+		if (isStoryMode) {
+			campaignScore += score;
+			storyPlaylist.shift();
+			if (storyPlaylist.length > 0) {
+				// próxima música da semana
+				songId = storyPlaylist[0];
+				TransitionSubState.go(new PlayState());
+			} else {
+				Highscore.save("week-" + storyWeek + "-" + difficulty, campaignScore);
+				TransitionSubState.go(new StoryMenuState());
+			}
+			return;
+		}
 		Highscore.save(Song.scoreId(songId, difficulty), score);
 		TransitionSubState.go(new FreeplayState());
 	}

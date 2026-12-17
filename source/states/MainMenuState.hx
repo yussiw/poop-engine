@@ -21,7 +21,7 @@ import flixel.util.FlxColor;
 class MainMenuState extends FlxState {
 	static var lastCur:Int = 0;
 	public var menuItems:Array<MenuItemDef> = [
-		{id: "story", file: "menu_story_mode", idle: "story_mode idle", selected: "story_mode selected", action: "comingsoon"},
+		{id: "story", file: "menu_story_mode", idle: "story_mode idle", selected: "story_mode selected", action: "story"},
 		{id: "freeplay", file: "freeplay", idle: "freeplay basic", selected: "freeplay white", action: "freeplay"},
 		{id: "options", file: "options", idle: "options basic", selected: "options white", action: "options"},
 		{id: "credits", file: "menu_credits", idle: "credits idle", selected: "credits selected", action: "credits"}

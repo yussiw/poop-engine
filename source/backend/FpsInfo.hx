@@ -3,6 +3,7 @@ package backend;
 import update.GitInfo;
 import update.Updates;
 
+import flixel.FlxG;
 import openfl.Assets;
 import openfl.Lib;
 import openfl.filters.DropShadowFilter;
@@ -28,6 +29,8 @@ class FpsInfo extends TextField {
 
 	static inline var BIG_SIZE:Int = 19;
 	static inline var SMALL_SIZE:Int = 13;
+	static inline var MARGIN_X:Float = 10;
+	static inline var MARGIN_Y:Float = 3;
 	static inline var CUSTOM_FONT:String = "assets/fonts/fps.ttf";
 
 	public function new(x:Float = 10, y:Float = 3, color:Int = 0xFFFFFF) {
@@ -87,23 +90,23 @@ class FpsInfo extends TextField {
 	}
 
 	function rescale():Void {
-		var root = Lib.current;
-		if (root == null || root.numChildren == 0)
+		// Ancora o texto na área real do jogo (a janela com barras pretas dos lados),
+		// usando o que o ScaleMode do Flixel já calculou: offset = onde a janela começa,
+		// scale = quanto ela foi ampliada em relação aos 1280x720 do jogo.
+		var game = FlxG.game;
+		var mode = FlxG.scaleMode;
+		if (game == null || mode == null)
 			return;
-
-		// O FPS fica ancorado na área real do FlxGame, não no canto da janela.
-		var game = root.getChildAt(0);
-		var sx = game.scaleX;
-		var sy = game.scaleY;
+		var sx = mode.scale.x;
+		var sy = mode.scale.y;
 		if (sx <= 0 || sy <= 0)
 			return;
 
-		var s = sy;
-		x = game.x + 10 * sx;
-		y = game.y + 3 * sy;
-		if (s != lastScale) {
-			lastScale = s;
-			scaleX = scaleY = s;
+		x = game.x + MARGIN_X * sx;
+		y = game.y + MARGIN_Y * sy;
+		if (sy != lastScale) {
+			lastScale = sy;
+			scaleX = scaleY = sy;
 		}
 	}
 

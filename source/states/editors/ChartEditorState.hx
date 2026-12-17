@@ -67,7 +67,7 @@ typedef EdSnap = {notes:Array<EdNote>, must:Array<Bool>, events:Array<EdEvent>, 
 typedef EdExtra = {step:Float, arr:Array<Dynamic>};
 typedef EdClip = {d:Float, lane:Int, sus:Float, ch:Int};
 class ChartEditorState extends FlxState {
-	public static var songId:String = "demo";
+	public static var songId:String = "tutorial";
 	public static var isNew:Bool = false;
 	public static var newName:String = "Nova Musica";
 

@@ -1,5 +1,7 @@
 package backend;
 
+import animate.FlxAnimateAssets;
+import animate.FlxAnimateFrames;
 import objects.Alphabet;
 import objects.Character;
 import scripting.ScriptedCharacter;
@@ -420,6 +422,63 @@ class Paths {
 		var f = FlxAtlasFrames.fromSparrow(g, xml);
 		frameCache.set(key, f);
 		return f;
+	}
+
+	/**
+	 * Carrega um Texture Atlas do Adobe Animate / BetterTextureAtlas (pasta com
+	 * Animation.json + spritemap1.json/png ...) em assets/images/<key>/.
+	 * Respeita mods, igual ao sparrow().
+	 */
+	public static function animate(key:String):FlxAnimateFrames {
+		var ck = "animate|" + activeMod + "|" + key;
+		if (frameCache.exists(ck)) {
+			var c = frameCache.get(ck);
+			if (c != null)
+				return cast c;
+		}
+		hookAnimateAssets();
+		var base = "images/" + key;
+		var anim = getText(base + "/Animation.json");
+		if (anim == null) {
+			trace('Atlas Animate nao encontrado: $key');
+			return null;
+		}
+		var maps:Array<SpritemapInput> = [];
+		var i = 1;
+		while (true) {
+			var j = getText(base + "/spritemap" + i + ".json");
+			if (j == null)
+				break;
+			var g = image(key + "/spritemap" + i);
+			if (g == null)
+				break;
+			maps.push({source: g, json: stripBom(j)});
+			i++;
+		}
+		if (maps.length == 0) {
+			trace('Atlas Animate sem spritemap: $key');
+			return null;
+		}
+		var f = FlxAnimateFrames.fromAnimate(stripBom(anim), maps, null, ck);
+		if (f != null) {
+			frameCache.set(ck, f);
+			hookSwitch();
+		}
+		return f;
+	}
+
+	static function stripBom(t:String):String
+		return StringTools.replace(t, String.fromCharCode(0xFEFF), "");
+
+	static var animateHooked:Bool = false;
+
+	// fromAnimate() testa se a string do Animation.json é um caminho; evita isso com texto gigante.
+	static function hookAnimateAssets():Void {
+		if (animateHooked)
+			return;
+		animateHooked = true;
+		var old = FlxAnimateAssets.exists;
+		FlxAnimateAssets.exists = function(p, t) return p.length > 260 ? false : old(p, t);
 	}
 
 	public static function addAnim(spr:flixel.FlxSprite, name:String, prefix:String, fps:Float = 24, loop:Bool = true):Bool {
