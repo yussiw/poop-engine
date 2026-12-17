@@ -19,6 +19,7 @@ class CrashHandler {
 	static var seen:Map<String, String> = new Map();
 	static var notice:TextField;
 	static var noticeId:Int = 0;
+	static var written:Int = 0;
 
 	public static function init():Void {
 		if (initialized)
@@ -57,9 +58,13 @@ class CrashHandler {
 	static function write(kind:String, error:Dynamic, script:String, stack:Array<haxe.CallStack.StackItem>, fatal:Bool):String {
 		var message = Std.string(error);
 		var key = kind + "|" + script + "|" + message;
-		// Um erro em onUpdate se repete a cada frame: grava so uma vez.
-		if (!fatal && seen.exists(key))
+		// O mesmo erro (inclusive fatal) se repete a cada frame: grava so uma vez.
+		if (seen.exists(key))
 			return seen.get(key);
+		// Teto de relatorios por sessao: evita centenas de crash-log*.txt.
+		if (written >= 10)
+			return "";
+		written++;
 		var line = findLine(error);
 		var explanation = explain(message);
 		var report = "POOP ENGINE - CRASH REPORT\n";

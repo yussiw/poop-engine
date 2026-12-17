@@ -2,18 +2,19 @@
  "zoom": 0.9,
  "bf": [
   770,
-  100
+  450
  ],
  "dad": [
-  100,
-  100
+  120,
+  440
  ],
  "objects": [
   {
    "image": "stages/default/stageback",
    "x": -600,
    "y": -200,
-   "scroll": 0.9
+   "scroll": 0.9,
+   "scale": 1
   },
   {
    "image": "stages/default/stagefront",
@@ -30,5 +31,9 @@
    "scale": 0.9,
    "front": true
   }
+ ],
+ "gf": [
+  370,
+  130
  ]
 }

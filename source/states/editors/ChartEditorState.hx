@@ -943,7 +943,7 @@ class ChartEditorState extends FlxState {
 		label(RX, 156, RW, 11, C_MUTED, FlxTextAlign.LEFT, 3).text = "SLOT CHARACTER";
 		charBtn = triRow(172, 3, function() castStepChar(-1), function() castStepChar(1));
 		var isExtra = function() return selSlot >= 2;
-		label(RX, 208, RW, 11, C_MUTED, FlxTextAlign.LEFT, 3).text = "X / Y POSITION (extras only)";
+		label(RX, 208, RW, 11, C_MUTED, FlxTextAlign.LEFT, 3).text = "X / Y POSITION (slot 3+)";
 		dxBtn = triRow(224, 3, function() castMove(0, -20), function() castMove(0, 20), isExtra);
 		dyBtn = triRow(256, 3, function() castMove(1, -20), function() castMove(1, 20), isExtra);
 		enableWhen(mk(RX, 292, RW, 28, "+ Add character", castAdd, 1, 14, 3), function() return slots.length < 8);
@@ -1819,7 +1819,7 @@ class ChartEditorState extends FlxState {
 	}
 
 	function slotName(i:Int):String
-		return i == 0 ? "Oponente" : (i == 1 ? "Jogador" : "Extra " + (i - 1));
+		return i == 0 ? "Oponente" : (i == 1 ? "Jogador" : "Slot " + (i + 1));
 
 	function castStepSlot(d:Int):Void
 		selSlot = (selSlot + d + slots.length) % slots.length;
@@ -1859,7 +1859,7 @@ class ChartEditorState extends FlxState {
 		slots.push({id: ids.indexOf("bf") >= 0 ? "bf" : (ids.length > 0 ? ids[0] : "bf"), dx: dx, dy: 0});
 		selSlot = slots.length - 1;
 		markDirty();
-		setStatus("Personagem extra adicionado. Troque o personagem e atribua notas a ele.");
+		setStatus("Slot adicionado. Troque o personagem e atribua notas a ele.");
 	}
 
 	function castRemove():Void {

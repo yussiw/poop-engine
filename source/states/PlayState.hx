@@ -160,12 +160,13 @@ class PlayState extends FlxState {
 		}
 		var dadPos:Array<Float> = stageData.dad;
 		var bfPos:Array<Float> = stageData.bf;
+		var ax:Float = stageData.gf != null ? stageData.gf[0] : (dadPos[0] + bfPos[0]) / 2;
+		var ay:Float = stageData.gf != null ? stageData.gf[1] : Math.min(dadPos[1], bfPos[1]);
+		// A posicao vem do slot (stage), nao de quem e o personagem: quem estiver no slot do oponente fica em "dad".
 		dad = Character.create(dadPos[0], dadPos[1], chart.player2, false);
 		bf = Character.create(bfPos[0], bfPos[1], chart.player1, true);
 		chars = [dad, bf];
 		var exArr:Array<Dynamic> = chart.chars != null ? chart.chars : [];
-		var ax:Float = stageData.gf != null ? stageData.gf[0] : (dadPos[0] + bfPos[0]) / 2;
-		var ay:Float = stageData.gf != null ? stageData.gf[1] : Math.min(dadPos[1], bfPos[1]);
 		gfPoint = [ax + 200, ay + 200];
 		for (ec in exArr) {
 			var ox:Float = ec.dx != null ? ec.dx : 0;
