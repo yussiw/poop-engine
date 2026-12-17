@@ -1,0 +1,144 @@
+{
+ "events": [
+  {
+   "params": [
+    true,
+    1,
+    "camGame",
+    4,
+    "elastic",
+    "InOut",
+    "direct",
+    false
+   ],
+   "name": "Camera Zoom",
+   "time": 9450
+  },
+  {
+   "params": [
+    true,
+    0.9,
+    "camGame",
+    4,
+    "quad",
+    "Out",
+    "direct",
+    false
+   ],
+   "name": "Camera Zoom",
+   "time": 14400
+  },
+  {
+   "params": [
+    true,
+    1,
+    "camGame",
+    4,
+    "elastic",
+    "InOut",
+    "direct",
+    false
+   ],
+   "name": "Camera Zoom",
+   "time": 18900
+  },
+  {
+   "params": [
+    true,
+    0.9,
+    "camGame",
+    4,
+    "quad",
+    "Out",
+    "direct",
+    false
+   ],
+   "name": "Camera Zoom",
+   "time": 23850
+  },
+  {
+   "params": [
+    true,
+    1,
+    "camGame",
+    4,
+    "elastic",
+    "InOut",
+    "direct",
+    false
+   ],
+   "name": "Camera Zoom",
+   "time": 28500
+  },
+  {
+   "params": [
+    true,
+    0.9,
+    "camGame",
+    4,
+    "quad",
+    "Out",
+    "direct",
+    false
+   ],
+   "name": "Camera Zoom",
+   "time": 33600
+  },
+  {
+   "params": [
+    true,
+    1,
+    "camGame",
+    4,
+    "elastic",
+    "InOut",
+    "direct",
+    false
+   ],
+   "name": "Camera Zoom",
+   "time": 38100
+  },
+  {
+   "params": [
+    true,
+    0.9,
+    "camGame",
+    4,
+    "quad",
+    "Out",
+    "direct",
+    false
+   ],
+   "name": "Camera Zoom",
+   "time": 43200
+  },
+  {
+   "params": [
+    true,
+    1,
+    "camGame",
+    4,
+    "elastic",
+    "InOut",
+    "direct",
+    false
+   ],
+   "name": "Camera Zoom",
+   "time": 47700
+  },
+  {
+   "params": [
+    true,
+    0.9,
+    "camGame",
+    4,
+    "quad",
+    "Out",
+    "direct",
+    false
+   ],
+   "name": "Camera Zoom",
+   "time": 50400
+  }
+ ]
+}
