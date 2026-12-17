@@ -29,7 +29,7 @@ class GameOverSubState extends FlxSubState {
 
 	override function create():Void {
 		super.create();
-		// easter egg: 1 chance em 100 de uma tela de morte estilo "WASTED" (som em assets/sounds/wasted.ogg)
+		// easter egg: 1 chance em 100 de uma tela de morte do gta
 		var wasted = FlxG.random.bool(1);
 		FlxG.sound.play(Paths.sfx(wasted ? "wasted" : "gameOverSFX"));
 		// easter egg: frase aleatoria; a cada 10 mortes na sessao, uma especial
