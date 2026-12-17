@@ -7,8 +7,10 @@ import objects.Character;
 
 import flixel.FlxG;
 import flixel.FlxObject;
+import flixel.FlxSprite;
 import flixel.FlxSubState;
 import flixel.text.FlxText;
+import flixel.tweens.FlxTween;
 import flixel.util.FlxColor;
 import flixel.util.FlxTimer;
 
@@ -27,11 +29,15 @@ class GameOverSubState extends FlxSubState {
 
 	override function create():Void {
 		super.create();
-		FlxG.sound.play(Paths.sfx("gameOverSFX"));
+		// easter egg: 1 chance em 100 de uma tela de morte estilo "WASTED" (som em assets/sounds/wasted.ogg)
+		var wasted = FlxG.random.bool(1);
+		FlxG.sound.play(Paths.sfx(wasted ? "wasted" : "gameOverSFX"));
 		// easter egg: frase aleatoria; a cada 10 mortes na sessao, uma especial
 		deaths++;
 		var quip = deaths % 10 == 0 ? StringTools.replace(Lang.get("egg.go.many", ""), "{n}", Std.string(deaths)) : Lang.get("egg.go." + FlxG.random.int(1, 8), "");
-		if (quip != "") {
+		if (wasted)
+			showWasted();
+		else if (quip != "") {
 			var qt = new FlxText(0, 40, FlxG.width, quip, 28);
 			qt.setFormat(Paths.font("vcr.ttf"), 28, FlxColor.WHITE, FlxTextAlign.CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 			qt.scrollFactor.set(0, 0);
@@ -39,6 +45,25 @@ class GameOverSubState extends FlxSubState {
 		}
 		FlxG.camera.follow(camFollow, LOCKON, 0.01);
 	}
+	function showWasted():Void {
+		// margem extra porque a camera do jogo pode estar com zoom
+		var shade = new FlxSprite(-400, -400).makeGraphic(FlxG.width + 800, FlxG.height + 800, FlxColor.fromRGB(0, 0, 0, 130));
+		shade.scrollFactor.set(0, 0);
+		add(shade);
+		var bar = new FlxSprite(-400, FlxG.height * 0.4).makeGraphic(FlxG.width + 800, 130, FlxColor.fromRGB(0, 0, 0, 180));
+		bar.scrollFactor.set(0, 0);
+		add(bar);
+		var wt = new FlxText(0, FlxG.height * 0.4 + 25, FlxG.width, Lang.get("egg.go.wasted", "WASTED"), 80);
+		wt.setFormat(Paths.font("vcr.ttf"), 80, 0xFFC8201E, FlxTextAlign.CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
+		wt.scrollFactor.set(0, 0);
+		add(wt);
+		for (o in [shade, bar, wt])
+			o.alpha = 0;
+		FlxTween.tween(shade, {alpha: 1}, 0.6);
+		FlxTween.tween(bar, {alpha: 1}, 0.6, {startDelay: 0.3});
+		FlxTween.tween(wt, {alpha: 1}, 0.6, {startDelay: 0.6});
+	}
+
 	override function update(elapsed:Float):Void {
 		Controls.update();
 		super.update(elapsed);

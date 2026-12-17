@@ -151,5 +151,6 @@
   "egg.go.6": "try downscroll, maybe it helps.",
   "egg.go.7": "that was supposed to be easy...",
   "egg.go.8": "it's fine, even Dad has missed before.",
-  "egg.go.many": "{n} deaths this session. persistence or stubbornness?"
+  "egg.go.many": "{n} deaths this session. persistence or stubbornness?",
+  "egg.go.wasted": "WASTED"
 }
