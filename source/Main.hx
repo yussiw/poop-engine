@@ -35,6 +35,7 @@ class Main extends Sprite {
 		trace("[Main] save ok");
 		Paths.init();
 		trace("[Main] Paths.init ok");
+		scripting.AddonScripts.init();
 		Options.load();
 		trace("[Main] Options.load ok");
 		TouchCursor.init();

@@ -27,6 +27,7 @@ import sys.io.File;
 class Paths {
 	static var rootPath:String = null;
 	static var activeMod:String = "";
+	static var addons:Array<String> = [];
 	static var frameCache:Map<String, FlxAtlasFrames> = new Map();
 
 	static var soundCache:Map<String, Sound> = new Map();
@@ -97,11 +98,13 @@ class Paths {
 		externalReady = true;
 		#end
 		mkdirs(modsDir());
+		mkdirs(addonsDir());
+		addons = listAddons();
 		infoCache.clear();
 		var saved:String = FlxG.save.data.mod;
 		activeMod = (saved != null && saved != "" && FileSystem.exists(modsDir() + saved) && FileSystem.isDirectory(modsDir() + saved)) ? saved : "";
 		initScriptClasses();
-		trace('[Paths] raiz=$rootPath mods=${modsDir()} ativo="$activeMod" encontrados=${listMods()}');
+		trace('[Paths] raiz=$rootPath mods=${modsDir()} ativo="$activeMod" encontrados=${listMods()} addons=$addons');
 		#end
 	}
 
@@ -177,12 +180,27 @@ class Paths {
 		#end
 	}
 
-	public static function listMods():Array<String> {
+	/** Pasta dos add-ons: mesma estrutura de um mod, mas todos ficam sempre ativos. */
+	public static function addonsDir():String {
+		#if sys
+		return (rootPath == null ? "" : rootPath) + "addons/";
+		#else
+		return "";
+		#end
+	}
+
+	public static function listMods():Array<String>
+		return listFolders(modsDir());
+
+	public static function listAddons():Array<String>
+		return listFolders(addonsDir());
+
+	static function listFolders(root:String):Array<String> {
 		var out:Array<String> = [];
 		#if sys
 		try {
-			for (n in FileSystem.readDirectory(modsDir()))
-				if (!StringTools.startsWith(n, ".") && FileSystem.isDirectory(modsDir() + n))
+			for (n in FileSystem.readDirectory(root))
+				if (!StringTools.startsWith(n, ".") && FileSystem.isDirectory(root + n))
 					out.push(n);
 		} catch (e:Dynamic) {}
 		out.sort(function(a, b) return a.toLowerCase() < b.toLowerCase() ? -1 : 1);
@@ -315,15 +333,56 @@ class Paths {
 			Lang.load(Lang.current);
 	}
 
-	static function modPath(key:String):String {
+	static function fileIn(dir:String, key:String):String {
 		#if sys
-		if (activeMod == "")
-			return null;
-		var p = modsDir() + activeMod + "/" + key;
+		var p = dir + "/" + key;
 		if (FileSystem.exists(p) && !FileSystem.isDirectory(p))
 			return p;
 		#end
 		return null;
+	}
+
+	// prioridade: mod ativo > add-ons (ordem alfabetica) > assets base
+	static function modPath(key:String):String {
+		#if sys
+		if (activeMod != "") {
+			var p = fileIn(modsDir() + activeMod, key);
+			if (p != null)
+				return p;
+		}
+		for (a in addons) {
+			var p = fileIn(addonsDir() + a, key);
+			if (p != null)
+				return p;
+		}
+		#end
+		return null;
+	}
+
+	/**
+	 * Todas as versoes de um script: a do mod ativo (ou a base) e a de cada add-on.
+	 * Scripts se somam, em vez de um substituir o outro.
+	 */
+	public static function scriptSources(key:String, addonsOnly:Bool = false):Array<{name:String, code:String}> {
+		var out:Array<{name:String, code:String}> = [];
+		#if sys
+		if (!addonsOnly) {
+			var m = activeMod == "" ? null : fileIn(modsDir() + activeMod, key);
+			var t:String = null;
+			if (m != null)
+				t = File.getContent(m);
+			else if (Assets.exists(asset(key)))
+				t = Assets.getText(asset(key));
+			if (t != null)
+				out.push({name: key, code: stripBom(t)});
+		}
+		for (a in addons) {
+			var p = fileIn(addonsDir() + a, key);
+			if (p != null)
+				out.push({name: 'addons/$a/$key', code: stripBom(File.getContent(p))});
+		}
+		#end
+		return out;
 	}
 
 	static inline function asset(key:String):String
@@ -334,8 +393,10 @@ class Paths {
 		var prefix = StringTools.endsWith(dir, "/") ? dir : dir + "/";
 		var suffix = "." + ext;
 		#if sys
-		if (activeMod != "") {
-			var d = modsDir() + activeMod + "/" + prefix;
+		var dirs = [for (a in addons) addonsDir() + a + "/" + prefix];
+		if (activeMod != "")
+			dirs.unshift(modsDir() + activeMod + "/" + prefix);
+		for (d in dirs) {
 			try {
 				if (FileSystem.exists(d) && FileSystem.isDirectory(d))
 					for (n in FileSystem.readDirectory(d))

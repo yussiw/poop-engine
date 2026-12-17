@@ -311,20 +311,16 @@ class PlayState extends FlxState {
 		paths.push("data/hud.hx");
 		paths = paths.concat(['stages/$stageName.hx', 'songs/$songId/script.hx', 'songs/$songId/modchart.hx']);
 		paths = paths.concat(Paths.list('songs/$songId/scripts', "hx"));
-		for (p in paths) {
-			var code = Paths.getText(p);
-			if (code != null)
-				scripts.push(new Script(code, p, this));
-		}
+		for (p in paths)
+			for (src in Paths.scriptSources(p))
+				scripts.push(new Script(src.code, src.name, this));
 		#if LUA_ALLOWED
 		var luaPaths:Array<String> = ["scripts/global.lua"].concat(Paths.list("scripts/global", "lua"));
 		luaPaths = luaPaths.concat(["data/hud.lua", 'stages/$stageName.lua', 'songs/$songId/script.lua', 'songs/$songId/modchart.lua']);
 		luaPaths = luaPaths.concat(Paths.list('songs/$songId/scripts', "lua"));
-		for (p in luaPaths) {
-			var code = Paths.getText(p);
-			if (code != null)
-				scripts.push(new LuaScript(code, p, this));
-		}
+		for (p in luaPaths)
+			for (src in Paths.scriptSources(p))
+				scripts.push(new LuaScript(src.code, src.name, this));
 		#end
 	}
 	public function callScript(fn:String, ?args:Array<Dynamic>):Bool

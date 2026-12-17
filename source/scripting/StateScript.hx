@@ -3,7 +3,7 @@ package scripting;
 import backend.Paths;
 class StateScript {
 	public var scripts:Array<Script> = [];
-	public function new(state:Dynamic, name:String, ?extra:Map<String, Dynamic>) {
+	public function new(state:Dynamic, name:String, ?extra:Map<String, Dynamic>, addonsOnly:Bool = false) {
 		var keys:Array<String> = ["data/states/global.hx", 'data/states/$name.hx'];
 		// estilo Codename: data/states/<NomeDaClasse>.hx (ex.: MainMenuState.hx)
 		var cls = Type.getClassName(Type.getClass(state));
@@ -17,12 +17,11 @@ class StateScript {
 			if (seen.exists(k))
 				continue;
 			seen.set(k, true);
-			var code = Paths.getText(k);
-			if (code == null)
-				continue;
-			var e:Map<String, Dynamic> = extra == null ? new Map() : extra.copy();
-			e.set("stateName", name);
-			scripts.push(new Script(code, k, state, e));
+			for (src in Paths.scriptSources(k, addonsOnly)) {
+				var e:Map<String, Dynamic> = extra == null ? new Map() : extra.copy();
+				e.set("stateName", name);
+				scripts.push(new Script(src.code, src.name, state, e));
+			}
 		}
 	}
 
