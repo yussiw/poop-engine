@@ -34,6 +34,8 @@ class OptionsState extends FlxState {
 	var hint:FlxText;
 	var desc:FlxText;
 	var scripts:StateScript;
+	var eggTaps:Int = 0;
+	var eggTimer:Float = 0;
 
 	override function create():Void {
 		super.create();
@@ -42,7 +44,7 @@ class OptionsState extends FlxState {
 		if (FlxG.sound.music == null || !FlxG.sound.music.playing)
 			FlxG.sound.playMusic(Paths.music("freakyMenu"), 0.7);
 		var bg = new FlxSprite(0, 0, Paths.image("menus/menuDesat"));
-		bg.color = 0xFFEA71FD;
+		bg.color = seasonColor();
 		bg.antialiasing = Options.antialiasing;
 		add(bg);
 		grp = new FlxTypedGroup<Alphabet>();
@@ -70,15 +72,48 @@ class OptionsState extends FlxState {
 		build(true);
 		scripts.call("onCreatePost");
 	}
+	// Cor do fundo muda em datas especiais (Natal, Halloween, 1o de abril).
+	function seasonColor():FlxColor {
+		var now = Date.now();
+		var m = now.getMonth() + 1;
+		var d = now.getDate();
+		if (m == 12 && d >= 24 && d <= 26)
+			return 0xFFFF6B6B;
+		if (m == 10 && d == 31)
+			return 0xFFFF9933;
+		if (m == 4 && d == 1)
+			return 0xFF66FFAA;
+		return 0xFFEA71FD;
+	}
+
+	function titleTap():Void {
+		eggTaps++;
+		eggTimer = 1.5;
+		if (eggTaps < 7)
+			return;
+		eggTaps = 0;
+		FlxG.sound.play(Paths.sfx("menu/scroll"), 0.6);
+		var fresh = !Options.secretUnlocked();
+		if (fresh) {
+			Options.unlockSecret();
+			if (!inCategory)
+				build();
+		}
+		desc.text = Lang.get(fresh ? "egg.title.unlocked" : "egg.title.already");
+	}
+
 	function catName(c:String):String
 		return Lang.get("cat." + c, c);
 
 	function optionName(d:OptionDef):String
 		return Lang.get("opt." + d.id, d.name != null ? Lang.get(d.name) : d.id);
 	function optionLabel(d:OptionDef):String {
-		if (d.type == "bool" || d.type == "action")
+		if (d.type == "bool")
 			return optionName(d);
-		return optionName(d) + ": " + Options.valueText(d);
+		var v = Options.valueText(d);
+		if (d.type == "action")
+			return v == "" ? optionName(d) : optionName(d) + ": " + v;
+		return optionName(d) + ": " + v;
 	}
 
 	function build(snap:Bool = false):Void {
@@ -97,7 +132,7 @@ class OptionsState extends FlxState {
 		panelRev = -1;
 		if (!inCategory) {
 			for (c in Options.categories)
-				if (Options.ofCategory(c).length > 0)
+				if (Options.ofCategory(c).length > 0 && (c != "zoeira" || Options.secretUnlocked()))
 					entries.push(c);
 			title.text = Lang.get("options.title");
 			hint.text = Lang.get("options.hint.category");
@@ -180,7 +215,7 @@ class OptionsState extends FlxState {
 			var d = Options.find(entries[cur]);
 			desc.text = Lang.get("opt." + d.id + ".desc", d.desc != null ? Lang.get(d.desc) : "");
 		} else
-			desc.text = "";
+			desc.text = Lang.get("cat." + entries[cur] + ".desc", "");
 		scripts.call("onChange", [cur, entries[cur]]);
 	}
 
@@ -207,6 +242,8 @@ class OptionsState extends FlxState {
 			scripts.call("onOptionChanged", [d.id, null]);
 			if (panelFn != null)
 				refreshPanel();
+			else
+				refresh(i);
 			return;
 		}
 		Options.cycle(d);
@@ -226,6 +263,7 @@ class OptionsState extends FlxState {
 	function back():Void {
 		if (leaving)
 			return;
+		Options.resetArmed = false;
 		FlxG.sound.play(Paths.sfx("menu/cancel"), 0.6);
 		if (inCategory) {
 			inCategory = false;
@@ -243,8 +281,17 @@ class OptionsState extends FlxState {
 		scripts.call("onUpdate", [elapsed]);
 		if (panelFn != null && panelRev != Updates.revision)
 			refreshPanel();
+		if (eggTimer > 0) {
+			eggTimer -= elapsed;
+			if (eggTimer <= 0)
+				eggTaps = 0;
+		}
 		if (leaving)
 			return;
+		if (Controls.tap && Controls.tapY < 48) {
+			titleTap();
+			return;
+		}
 		if (Controls.swipeRight || Controls.back) {
 			back();
 			return;

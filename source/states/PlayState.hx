@@ -54,6 +54,7 @@ class PlayState extends FlxState {
 	public var camHUD:FlxCamera;
 	public var chart:Dynamic;
 	public var speed:Float = 2;
+	var fixedSpeed:Float = Math.NaN;
 	public var bf:Character;
 	public var dad:Character;
 	public var chars:Array<Character> = [];
@@ -122,6 +123,10 @@ class PlayState extends FlxState {
 		chart = Song.chart(songId, difficulty);
 		songName = Std.string(chart.song);
 		speed = chart.speed != null ? chart.speed : 2;
+		// opcao "velocidade das notas": numero fixo no lugar da velocidade do chart
+		fixedSpeed = Std.parseFloat(Std.string(Options.get("scrollSpeed")));
+		if (!Math.isNaN(fixedSpeed))
+			speed = fixedSpeed;
 		pxMs = 0.45 * speed;
 		Conductor.setBpm(chart.bpm);
 		Conductor.songPosition = -Conductor.crochet * 4;
@@ -257,6 +262,7 @@ class PlayState extends FlxState {
 		scoreTxt.borderSize = 1.25;
 		scoreTxt.cameras = [camHUD];
 		add(scoreTxt);
+		scoreTxt.visible = Options.get("showScore") == true;
 		updateScore();
 
 		callScript("onCreatePost");
@@ -471,7 +477,7 @@ class PlayState extends FlxState {
 					Conductor.setBpm(b);
 				}
 			case "Scroll Speed":
-				var sp = num(v1, speed);
+				var sp = Math.isNaN(fixedSpeed) ? num(v1, speed) : fixedSpeed;
 				var d = num(v2, 0);
 				if (d <= 0) {
 					speed = sp;
@@ -560,6 +566,12 @@ class PlayState extends FlxState {
 			openSubState(new PauseSubState(camHUD));
 			return;
 		}
+
+		// zoeira (opcoes secretas)
+		if (Options.get("rainbowHud") == true && scoreTxt != null)
+			scoreTxt.color = FlxColor.fromHSB((Conductor.songPosition / 8) % 360, 1, 1);
+		if (Options.get("drunkCam") == true)
+			FlxG.camera.angle = Math.sin(Conductor.songPosition / 700) * 3;
 
 		if (!started) {
 			Conductor.songPosition += elapsed * 1000;
@@ -768,6 +780,8 @@ class PlayState extends FlxState {
 		total++;
 		score += pts;
 		combo++;
+		if (combo == 69 && Options.get("nice69") == true)
+			showNice();
 		n.wasHit = true;
 		n.visible = false;
 		playerStrums[n.lane].play("confirm");
@@ -779,6 +793,17 @@ class PlayState extends FlxState {
 			spawnSplash(n, playerStrums[n.lane]);
 		updateScore();
 		callScript("onNoteHit", [n, r]);
+	}
+
+	function showNice():Void {
+		var t = new FlxText(0, FlxG.height * 0.35, FlxG.width, "nice.", 64);
+		t.setFormat(Paths.font("vcr.ttf"), 64, FlxColor.WHITE, FlxTextAlign.CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
+		t.cameras = [camHUD];
+		add(t);
+		FlxTween.tween(t, {alpha: 0, y: t.y - 60}, 1.2, {startDelay: 0.4, onComplete: function(_) {
+			remove(t, true);
+			t.destroy();
+		}});
 	}
 
 	function missNote(n:Note):Void {

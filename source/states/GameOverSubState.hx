@@ -1,12 +1,14 @@
 package states;
 
 import backend.Controls;
+import backend.Lang;
 import backend.Paths;
 import objects.Character;
 
 import flixel.FlxG;
 import flixel.FlxObject;
 import flixel.FlxSubState;
+import flixel.text.FlxText;
 import flixel.util.FlxColor;
 import flixel.util.FlxTimer;
 
@@ -15,6 +17,7 @@ class GameOverSubState extends FlxSubState {
 	var camFollow:FlxObject;
 	var confirmed:Bool = false;
 	var lock:Float = 0.6;
+	static var deaths:Int = 0;
 	public function new(x:Float, y:Float, camFollow:FlxObject) {
 		super();
 		this.camFollow = camFollow;
@@ -25,6 +28,15 @@ class GameOverSubState extends FlxSubState {
 	override function create():Void {
 		super.create();
 		FlxG.sound.play(Paths.sfx("gameOverSFX"));
+		// easter egg: frase aleatoria; a cada 10 mortes na sessao, uma especial
+		deaths++;
+		var quip = deaths % 10 == 0 ? StringTools.replace(Lang.get("egg.go.many", ""), "{n}", Std.string(deaths)) : Lang.get("egg.go." + FlxG.random.int(1, 8), "");
+		if (quip != "") {
+			var qt = new FlxText(0, 40, FlxG.width, quip, 28);
+			qt.setFormat(Paths.font("vcr.ttf"), 28, FlxColor.WHITE, FlxTextAlign.CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
+			qt.scrollFactor.set(0, 0);
+			add(qt);
+		}
 		FlxG.camera.follow(camFollow, LOCKON, 0.01);
 	}
 	override function update(elapsed:Float):Void {

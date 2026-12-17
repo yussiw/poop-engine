@@ -115,7 +115,7 @@ class FpsInfo extends TextField {
 			staticText = engineLine();
 		if (deviceText == null)
 			deviceText = deviceLine();
-		return "FPS: " + currentFPS + "\n" + staticText + "\n" + deviceText + "\n" + memoryLine();
+		return "FPS: " + currentFPS + (currentFPS == 69 ? " (nice)" : "") + "\n" + staticText + "\n" + deviceText + "\n" + memoryLine();
 	}
 
 	static function engineLine():String {

@@ -22,7 +22,10 @@ typedef OptionDef = {
 
 class Options {
 
-	public static var categories:Array<String> = ["gameplay", "graphics", "interface", "controls", "language", "updates", "debug"];
+	public static var categories:Array<String> = ["gameplay", "graphics", "interface", "controls", "language", "updates", "data", "debug", "zoeira"];
+
+	// "restaurar padroes" pede um segundo toque pra confirmar
+	public static var resetArmed:Bool = false;
 
 	public static var infoPanels:Map<String, Void->String> = new Map();
 	public static var defs:Array<OptionDef> = [];
@@ -48,6 +51,8 @@ class Options {
 		register({id: "ghostTapping", category: "gameplay", type: "bool", def: true});
 		register({id: "splashes", category: "gameplay", type: "bool", def: true});
 		register({id: "camZooming", category: "gameplay", type: "bool", def: true});
+		register({id: "scrollSpeed", category: "gameplay", type: "choice", def: "chart", choices: ["chart", "1", "1.5", "2", "2.5", "3"]});
+		register({id: "showScore", category: "gameplay", type: "bool", def: true});
 		register({id: "antialiasing", category: "graphics", type: "bool", def: true});
 		register({id: "lowQuality", category: "graphics", type: "bool", def: false});
 		register({id: "shaders", category: "graphics", type: "bool", def: true});
@@ -67,6 +72,18 @@ class Options {
 		#end
 		register({id: "updGithub", category: "updates", type: "action", action: function() Updates.openRepo()});
 		infoPanels.set("updates", Updates.panelText);
+
+		register({id: "resetOptions", category: "data", type: "action", action: function() {
+			if (resetArmed) {
+				resetArmed = false;
+				resetAll();
+			} else
+				resetArmed = true;
+		}, value: function() return resetArmed ? Lang.get("opt.resetOptions.confirm") : ""});
+
+		register({id: "rainbowHud", category: "zoeira", type: "bool", def: false});
+		register({id: "drunkCam", category: "zoeira", type: "bool", def: false});
+		register({id: "nice69", category: "zoeira", type: "bool", def: false});
 
 		register({id: "edChar", category: "debug", type: "action", action: function() states.TransitionSubState.go(new states.editors.CharacterEditorState())});
 		register({id: "edChart", category: "debug", type: "action", action: function() states.TransitionSubState.go(new states.editors.ChartPickState())});
@@ -124,6 +141,22 @@ class Options {
 		if (categories.indexOf(d.category) < 0)
 			categories.push(d.category);
 		values.set(d.id, values.exists(d.id) ? coerce(d, values.get(d.id)) : d.def);
+	}
+
+	// Categoria "zoeira": escondida ate o easter egg do titulo das opcoes.
+	public static function secretUnlocked():Bool
+		return FlxG.save.data.zoeira == true;
+
+	public static function unlockSecret():Void {
+		FlxG.save.data.zoeira = true;
+		FlxG.save.flush();
+	}
+
+	// Volta tudo ao padrao (menos o idioma).
+	public static function resetAll():Void {
+		for (d in defs)
+			if (d.type != "action" && d.type != "info" && d.id != "language")
+				set(d.id, d.def);
 	}
 
 	public static function find(id:String):OptionDef {
