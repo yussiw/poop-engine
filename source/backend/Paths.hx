@@ -410,9 +410,23 @@ class Paths {
 		return g;
 	}
 
+	// Frames em cache podem ter sido destruidos (ex.: ao fechar o editor): FlxFramesCollection.destroy()
+	// zera "frames" e "parent". Reaproveitar um desses da "Null Object Reference" no set_frames.
+	static function cachedFrames(key:String):FlxAtlasFrames {
+		var c = frameCache.get(key);
+		if (c == null)
+			return null;
+		if (c.frames == null || c.parent == null) {
+			frameCache.remove(key);
+			return null;
+		}
+		return c;
+	}
+
 	public static function sparrow(key:String):FlxAtlasFrames {
-		if (frameCache.exists(key))
-			return frameCache.get(key);
+		var cached = cachedFrames(key);
+		if (cached != null)
+			return cached;
 		var g = image(key);
 		var xml = getText("images/" + key + ".xml");
 		if (g == null || xml == null) {
@@ -431,11 +445,9 @@ class Paths {
 	 */
 	public static function animate(key:String):FlxAnimateFrames {
 		var ck = "animate|" + activeMod + "|" + key;
-		if (frameCache.exists(ck)) {
-			var c = frameCache.get(ck);
-			if (c != null)
-				return cast c;
-		}
+		var cached = cachedFrames(ck);
+		if (cached != null)
+			return cast cached;
 		hookAnimateAssets();
 		var base = "images/" + key;
 		var anim = getText(base + "/Animation.json");
