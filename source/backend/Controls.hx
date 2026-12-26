@@ -30,11 +30,13 @@ class Controls {
 		return neutralCam;
 	}
 	static var now:Array<Bool> = [false, false, false, false];
+	// toque novo neste frame, mesmo que a lane ja esteja segurada por outro dedo
+	static var hit:Array<Bool> = [false, false, false, false];
 
 	public static function update():Void {
 		tap = next = prev = swipeRight = swipeLeft = back = accept = false;
 		for (i in 0...4)
-			now[i] = false;
+			now[i] = hit[i] = false;
 		for (t in FlxG.touches.list) {
 			t.getScreenPosition(getNeutralCam(), tmp);
 			pointer(t.touchPointID, tmp.x, tmp.y, t.justPressed, t.pressed, t.justReleased);
@@ -82,7 +84,7 @@ class Controls {
 		#end
 
 		for (i in 0...4) {
-			justPressed[i] = now[i] && !pressed[i];
+			justPressed[i] = hit[i] || (now[i] && !pressed[i]);
 			released[i] = !now[i] && pressed[i];
 			pressed[i] = now[i];
 		}
@@ -93,8 +95,14 @@ class Controls {
 	static function pointer(id:Int, x:Float, y:Float, jp:Bool, p:Bool, jr:Bool):Void {
 		if (jp)
 			starts.set(id, {x: x, y: y});
-		if (p && !inPauseZone(x, y))
-			now[Std.int(Math.max(0, Math.min(3, Math.floor(x / (FlxG.width / 4)))))] = true;
+		// toque que comecou e terminou entre dois frames so aparece como "soltou"
+		var quick = jr && !starts.exists(id) && id >= 0;
+		if ((p || quick) && !inPauseZone(x, y)) {
+			var lane = Std.int(Math.max(0, Math.min(3, Math.floor(x / (FlxG.width / 4)))));
+			now[lane] = true;
+			if (jp || quick)
+				hit[lane] = true;
+		}
 		if (jr && starts.exists(id)) {
 			var s = starts.get(id);
 			starts.remove(id);
