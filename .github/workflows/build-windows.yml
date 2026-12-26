@@ -37,7 +37,17 @@ jobs:
           haxelib git polymod https://github.com/FunkinCrew/polymod.git acfdc2e26722f20339a2bc0cc8cd7dd5fe0c6b5e
           haxelib install hxcpp --quiet
 
+      - name: Cache do C++
+        uses: actions/cache@v4
+        with:
+          path: .hxcache
+          key: hxcpp-windows-${{ github.run_id }}
+          restore-keys: hxcpp-windows-
+
       - name: Compilar
+        env:
+          HXCPP_COMPILE_CACHE: ${{ github.workspace }}/.hxcache
+          HXCPP_CACHE_MB: "1500"
         run: haxelib run lime build windows -final
 
       - name: Mostrar linhas do Character.h (so se falhar)

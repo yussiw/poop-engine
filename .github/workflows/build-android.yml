@@ -88,7 +88,17 @@ jobs:
           PY
           grep -n buildXml source/Main.hx || { echo "::error::Nao achei 'class Main' em source/Main.hx"; exit 1; }
 
+      - name: Cache do C++
+        uses: actions/cache@v4
+        with:
+          path: .hxcache
+          key: hxcpp-android-${{ matrix.variant }}-${{ github.run_id }}
+          restore-keys: hxcpp-android-${{ matrix.variant }}-
+
       - name: Compilar
+        env:
+          HXCPP_COMPILE_CACHE: ${{ github.workspace }}/.hxcache
+          HXCPP_CACHE_MB: "1500"
         run: haxelib run lime build android -final ${{ matrix.flags }}
 
       - name: Publicar release (nightly) pra atualizacao dentro do jogo

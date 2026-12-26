@@ -52,7 +52,17 @@ jobs:
           make -C /tmp/LuaJIT -j$(nproc)
           cp /tmp/LuaJIT/src/libluajit.a "$(haxelib libpath hxluajit)/project/luajit/lib/Linux/libluajit.a"
 
+      - name: Cache do C++
+        uses: actions/cache@v4
+        with:
+          path: .hxcache
+          key: hxcpp-linux-${{ github.run_id }}
+          restore-keys: hxcpp-linux-
+
       - name: Compilar
+        env:
+          HXCPP_COMPILE_CACHE: ${{ github.workspace }}/.hxcache
+          HXCPP_CACHE_MB: "1500"
         run: haxelib run lime build linux -final
 
       - name: Empacotar
