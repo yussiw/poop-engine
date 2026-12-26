@@ -37,7 +37,7 @@ class PauseSubState extends FlxSubState {
 		add(bg);
 
 		var info = new FlxText(20, 15, 0, PlayState.instance.songName, 32);
-		var diff = new FlxText(20, 15 + 32, 0, Lang.get("pause.difficulty"), 32);
+		var diff = new FlxText(20, 15 + 32, 0, PlayState.difficulty.toUpperCase(), 32);
 		for (t in [info, diff]) {
 			t.setFormat(Paths.font("vcr.ttf"), 32);
 			t.updateHitbox();
