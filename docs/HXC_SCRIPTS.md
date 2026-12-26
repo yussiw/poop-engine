@@ -1,19 +1,19 @@
-# Haxe Script Classes (.hxc)
+# Classes de Script Haxe (.hxc)
 
-Poop Engine supports scripted classes through Polymod's HScript class system. These files use the `.hxc` extension and are different from the engine's legacy `.hx` event scripts.
+A poop engine suporta classes por script através do sistema de classes HScript do Polymod. Esses arquivos usam a extensão `.hxc` e são diferentes dos antigos scripts de evento `.hx` da engine
 
-## Requirements
+## Requisitos
 
-- Put the script inside the currently selected mod.
-- The mod must contain a valid `_polymod_meta.json`.
-- The script must use the `.hxc` extension.
-- Scripted character classes must extend `scripting.ScriptedCharacter`, **not `Character` directly**.
+- Coloque o script dentro do mod selecionado no momento.
+- O mod precisa ter um `_polymod_meta.json` válido.
+- O script precisa usar a extensão `.hxc`.
+- Classes de personagem por script devem estender `scripting.ScriptedCharacter`, **e não `Character` diretamente**.
 
-The distinction in the last point is important: `ScriptedCharacter` extends the engine's `Character` class and implements Polymod's `HScriptedClass` interface. That interface is what allows Polymod to discover and register the scripted class. A class that extends `Character` directly may parse as HScript, but it will not be registered as a scripted character class.
+esse ultimo ponto é importante: `ScriptedCharacter` estende a classe `Character` da engine e implementa a interface `HScriptedClass` do Polymod. É essa interface que permite ao polymod descobrir e registrar a classe. Uma classe que estende `Character` diretamente até pode ser interpretada como hscript, mas não será registrada como uma classe de personagem
 
-## Script location
+## Localização do script
 
-For a mod named `MyMod`, use this structure:
+Pra um mod chamado qualquer, use esta estrutura:
 
 ```text
 mods/
@@ -28,16 +28,16 @@ mods/
         bfniku.json
 ```
 
-The character JSON and the script are separate files:
+O JSON do personagem e o script são arquivos separados:
 
-- `data/characters/bfniku.json` defines the character's image, animations, offsets, and other character data.
-- `data/scripts/characters/bfniku.hxc` contains the custom HScript class.
+- `data/characters/bfniku.json` define a imagem, as animações, os offsets e outros dados do personagem.
+- `data/scripts/characters/bfniku.hxc` contém a classe hsript personalizada
 
-Select the mod in the Mod Select menu. Poop Engine loads its `.hxc` classes when the active mod is initialized or changed.
+selecione o mod no menu mod Select. A Poop Engine carrega as classes `.hxc` quando o mod ativo é inicializado ou trocado
 
-## Scripted characters
+## personagens por script
 
-A scripted character must extend `ScriptedCharacter`. Import it using its full package path:
+Um personagem por script precisa estender `ScriptedCharacter`. Importe usando o caminho completo do pacote:
 
 ```haxe
 import scripting.ScriptedCharacter;
@@ -58,21 +58,21 @@ class bfniku extends ScriptedCharacter
 }
 ```
 
-Save this example as:
+salve este exemplo como:
 
 ```text
 data/scripts/characters/bfniku.hxc
 ```
 
-When the game creates a character with the ID `bfniku`, `Character.create()` checks the registered scripted character classes. If a registered class matches the requested class name, it creates that scripted class instead of the normal `Character`.
+Quando o jogo cria um personagem com o ID `bfniku`, o `Character.create()` verifica as classes de personagem registradas. Se alguma tiver o nome solicitado, ele cria essa classe no lugar do `Character` normal.
 
-**Important:** the engine's character creation path must use `Character.create(x, y, id, isPlayer)` for scripted characters to be selected. Calling `new Character(...)` directly bypasses the scripted-class lookup.
+**importante:** o código de criação de personagens da engine precisa usar `Character.create(x, y, id, isPlayer)` para que os personagens por script sejam selecionados. Chamar `new Character(...)` diretamente pula a busca pelas classes de script.
 
-## Using a different script class name
+## Usando outro nome de classe
 
-By default, the engine uses the character ID as the script class name. If the character ID and the script class name are different, set `scriptClass` in that character's JSON data to the registered class name.
+Por padrão, a engine usa o ID do personagem como nome da classe. Se o ID e o nome da classe forem diferentes, defina `scriptClass` nos dados json do personagem com o nome da classe registrada.
 
-For example, if the registered script class is `characters.CustomBF`:
+Por exemplo, se a classe registrada for `characters.CustomBF`:
 
 ```json
 {
@@ -80,33 +80,27 @@ For example, if the registered script class is `characters.CustomBF`:
 }
 ```
 
-The value must match the class name registered by Polymod; it is not the file's display name. Keep the script inside the active mod's `data/scripts/` directory.
+O valor precisa ser igual ao nome da classe registrada pelo polymod; não é o nome de exibição do arquivo. Mantenha o script dentro da pasta `data/scripts/` do mod ativo.
 
-## Generic scripted sprites
+## Sprites genéricos por script
 
-For a scripted class based on a regular `FlxSprite`, use `ScriptedFlxSprite` instead of `ScriptedCharacter`. The class must extend `ScriptedFlxSprite` so Polymod can register it.
+Pra uma classe baseada em um `FlxSprite` comum, use `ScriptedFlxSprite` em vez de `ScriptedCharacter`. A classe precisa estender `ScriptedFlxSprite` para o polymod conseguir registrá-la
 
-The engine exposes the class through:
+## Solucao de problemas
 
-```haxe
-ScriptedFlxSprite.scriptInit("ClassName", x, y)
-```
+Se um personagem por script não tiver efeito, verifique:
 
-## Troubleshooting
+1. O mod certo está selecionado no menu Mod Select.
+2. O mod tem um `_polymod_meta.json` válido.
+3. O arquivo termina em `.hxc`, e não em `.hx`.
+4. A classe estende `scripting.ScriptedCharacter`, e não `Character`
+5. O nome da classe é igual ao ID do personagem, ou o JSON do personagem tem o `scriptClass` correto.
+6. O jogo cria o personagem com `Character.create()`, em vez de chamar `new Character()` diretamente
 
-If a scripted character has no effect, check these items:
+quando iniciar ou trocar de mod, o log mostra quantas classes de personagem `.hxc` e de sprite o Polymod registrou. Se o load falhar, confira as mensagens `[Paths] Polymod .hxc` e `[Polymod]` no log
 
-1. The intended mod is selected in the Mod Select menu.
-2. The mod contains a valid `_polymod_meta.json`.
-3. The file ends in `.hxc`, not `.hx`.
-4. The class extends `scripting.ScriptedCharacter`, not `Character`.
-5. The class name matches the character ID, or the character JSON has the correct `scriptClass` value.
-6. The game creates the character through `Character.create()`, rather than directly calling `new Character()`.
+## Compatibilidade
 
-On startup or when changing mods, the log reports how many `.hxc` character classes and scripted sprite classes Polymod registered. Check the `[Paths] Polymod .hxc` and `[Polymod]` log messages if loading fails.
-
-## Compatibility
-
-- `.hxc` files are loaded as Polymod HScript scripted classes.
-- Existing `.hx` event scripts continue using Poop Engine's separate legacy script loader.
-- Polymod is configured to scan `.hxc` for scripted classes; it does not reinterpret existing `.hx` event scripts.
+- Arquivos `.hxc` são carregados como classes HScript do Polymod.
+- Os scripts de evento `.hx` existentes continuam usando o carregador antigo e separado da Poop Engine.
+- O Polymod está configurado para procurar classes em arquivos `.hxc`; ele não reinterpreta os scripts de evento `.hx` existentes
