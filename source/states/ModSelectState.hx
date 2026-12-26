@@ -113,13 +113,13 @@ class ModSelectState extends FlxState {
 	function accept():Void {
 		if (leaving)
 			return;
+		if (names[cur] == NEW_MOD) {
+			openSubState(new NewModSubState());
+			return;
+		}
 		leaving = true;
 		FlxG.sound.play(Paths.sfx("menu/confirm"), 0.7);
 		var chosen = names[cur];
-		if (chosen == NEW_MOD) {
-			TransitionSubState.go(new NewModState());
-			return;
-		}
 		if (chosen != Paths.currentMod())
 			Paths.setMod(chosen);
 		if (FlxG.sound.music != null)

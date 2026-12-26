@@ -4,7 +4,8 @@ import backend.Controls;
 import backend.ModMaker;
 import backend.Paths;
 import flixel.FlxG;
-import flixel.FlxState;
+import flixel.FlxSprite;
+import flixel.FlxSubState;
 import flixel.text.FlxText;
 import flixel.util.FlxColor;
 import openfl.events.FocusEvent;
@@ -12,15 +13,16 @@ import openfl.text.TextField;
 import openfl.text.TextFieldType;
 import openfl.text.TextFormat;
 
-class NewModState extends FlxState {
+/** Popup por cima da lista de mods. */
+class NewModSubState extends FlxSubState {
 	var rows:Array<FlxText> = [];
 	var actions:Array<Void->Void> = [];
 	var cur:Int = 0;
 	var status:FlxText;
 	var zipList:Bool = false;
-	var leaving:Bool = false;
+	var created:Bool = false;
 
-	static inline var ROW:Float = 90;
+	static inline var ROW:Float = 70;
 	static var LABELS = ["Folder name", "Mod title", "Author", "Version (x.y.z)", "Description", "Homepage", "License", "API version"];
 	static var DEFAULTS = ["new-mod", "New Mod", "", "1.0.0", "", "", "", "1.0.0"];
 
@@ -30,7 +32,12 @@ class NewModState extends FlxState {
 
 	override function create():Void {
 		super.create();
-		status = text(FlxG.height - 90, 18);
+		var dim = new FlxSprite().makeGraphic(FlxG.width, FlxG.height, FlxColor.BLACK);
+		dim.alpha = 0.6;
+		add(dim);
+		var panel = new FlxSprite(170, 10).makeGraphic(940, 400, 0xF0101018);
+		add(panel);
+		status = text(375, 18);
 		showMain();
 	}
 
@@ -52,7 +59,7 @@ class NewModState extends FlxState {
 	}
 
 	function option(label:String, action:Void->Void):Void {
-		var t = text(60 + rows.length * 64, 32);
+		var t = text(60 + rows.length * 60, 32);
 		t.text = label;
 		rows.push(t);
 		actions.push(action);
@@ -81,14 +88,14 @@ class NewModState extends FlxState {
 		for (i in 0...LABELS.length) {
 			var caption = text(0, 20);
 			caption.alignment = FlxTextAlign.LEFT;
-			caption.fieldWidth = 580;
-			caption.x = 40 + (i % 2) * 620;
+			caption.fieldWidth = 420;
+			caption.x = 200 + (i % 2) * 460;
 			caption.text = LABELS[i];
 			captions.push(caption);
 
 			var tf = new TextField();
 			tf.type = TextFieldType.INPUT;
-			tf.defaultTextFormat = new TextFormat(font, Std.int(28 * sc.y), 0xFFFFFF);
+			tf.defaultTextFormat = new TextFormat(font, Std.int(24 * sc.y), 0xFFFFFF);
 			tf.background = true;
 			tf.backgroundColor = 0x191B25;
 			tf.border = true;
@@ -97,8 +104,8 @@ class NewModState extends FlxState {
 			tf.maxChars = i == 0 ? 40 : 200;
 			tf.text = DEFAULTS[i];
 			tf.x = caption.x * sc.x;
-			tf.width = 580 * sc.x;
-			tf.height = 44 * sc.y;
+			tf.width = 420 * sc.x;
+			tf.height = 36 * sc.y;
 			tf.addEventListener(FocusEvent.FOCUS_IN, onFocus);
 			FlxG.game.addChild(tf);
 			inputs.push(tf);
@@ -110,7 +117,7 @@ class NewModState extends FlxState {
 			rows[i].fieldWidth = 300;
 			rows[i].setPosition(FlxG.width / 2 - 300 + i * 300, 20);
 		}
-		status.y = 62;
+		status.y = 375;
 	}
 
 	// sobe o formulario pra o teclado nao cobrir o campo
@@ -122,9 +129,9 @@ class NewModState extends FlxState {
 	function place(s:Float):Void {
 		scroll = s;
 		for (i in 0...inputs.length) {
-			var y = 90 + Std.int(i / 2) * ROW - scroll;
+			var y = 80 + Std.int(i / 2) * ROW - scroll;
 			captions[i].y = y;
-			inputs[i].y = (y + 26) * FlxG.scaleMode.scale.y;
+			inputs[i].y = (y + 24) * FlxG.scaleMode.scale.y;
 			captions[i].visible = inputs[i].visible = y >= 80;
 		}
 	}
@@ -174,7 +181,7 @@ class NewModState extends FlxState {
 		zipList = true;
 		var zips = ModMaker.zips();
 		// so cabem alguns na tela
-		for (z in zips.slice(0, 7))
+		for (z in zips.slice(0, 4))
 			option(haxe.io.Path.withoutDirectory(z), function() run(function() return ModMaker.importZip(z)));
 		option("Back", showMain);
 		status.text = zips.length == 0 ? "No .zip found. Put it in " + ModMaker.downloadsDir() : "";
@@ -183,27 +190,29 @@ class NewModState extends FlxState {
 	function run(job:Void->String):Void {
 		try {
 			var name = job();
+			created = true;
 			removeForm();
 			clearRows();
 			option("OK", leave);
-			status.y = FlxG.height - 90;
+			status.y = 375;
 			status.text = "Created: " + Paths.modsDir() + name;
 		} catch (e:Dynamic) {
 			status.text = "Error: " + Std.string(e);
 		}
 	}
 
+	// se criou um mod, recarrega a lista; senao so fecha o popup
 	function leave():Void {
-		leaving = true;
 		removeForm();
-		TransitionSubState.go(new ModSelectState());
+		if (created)
+			FlxG.resetState();
+		else
+			close();
 	}
 
 	override function update(elapsed:Float):Void {
 		Controls.update();
 		super.update(elapsed);
-		if (leaving)
-			return;
 		if (Controls.back) {
 			if (zipList)
 				showMain();
