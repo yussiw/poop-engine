@@ -20,6 +20,8 @@ class ModSelectState extends FlxState {
 	var infoTxt:FlxText;
 	var leaving:Bool = false;
 
+	// "*" nao pode ser nome de pasta no Android
+	static inline var NEW_MOD:String = "*new";
 	static inline var INFO_X:Float = 700;
 	static inline var INFO_W:Float = 560;
 
@@ -32,12 +34,12 @@ class ModSelectState extends FlxState {
 		bg.antialiasing = Options.antialiasing;
 		add(bg);
 
-		names = [""].concat(Paths.listMods());
+		names = [""].concat(Paths.listMods()).concat([NEW_MOD]);
 		cur = Std.int(Math.max(0, names.indexOf(Paths.currentMod())));
 		grp = new FlxTypedGroup<Alphabet>();
 		add(grp);
 		for (i in 0...names.length) {
-			var label = names[i] == "" ? "base" : names[i];
+			var label = names[i] == "" ? "base" : (names[i] == NEW_MOD ? "new mod" : names[i]);
 			var a = new Alphabet(0, 70 * i + 30, label);
 			if (a.members.length == 0)
 				a = new Alphabet(0, 70 * i + 30, "mod " + i);
@@ -77,14 +79,16 @@ class ModSelectState extends FlxState {
 			n++;
 		}
 		var act = Paths.currentMod();
-		activeTxt.text = Lang.get("mods.active") + (act == "" ? Lang.get("mods.base") : Paths.modTitle(act)) + (names.length == 1 ? Lang.get("mods.none") : "");
+		activeTxt.text = Lang.get("mods.active") + (act == "" ? Lang.get("mods.base") : Paths.modTitle(act)) + (names.length == 2 ? Lang.get("mods.none") : "");
 		showInfo(names[cur]);
 	}
 
 	function showInfo(id:String):Void {
 		var t:String;
-		var info = id == "" ? null : Paths.modInfo(id);
-		if (info == null) {
+		var info = id == "" || id == NEW_MOD ? null : Paths.modInfo(id);
+		if (id == NEW_MOD) {
+			t = "+ New mod\nCreate an empty mod or import a .zip";
+		} else if (info == null) {
 			t = Lang.get("mods.baseInfo");
 		} else {
 			t = info.name + (info.version != "" ? "  v" + info.version : "");
@@ -112,6 +116,10 @@ class ModSelectState extends FlxState {
 		leaving = true;
 		FlxG.sound.play(Paths.sfx("menu/confirm"), 0.7);
 		var chosen = names[cur];
+		if (chosen == NEW_MOD) {
+			TransitionSubState.go(new NewModState());
+			return;
+		}
 		if (chosen != Paths.currentMod())
 			Paths.setMod(chosen);
 		if (FlxG.sound.music != null)
