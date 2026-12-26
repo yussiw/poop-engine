@@ -18,9 +18,15 @@ class EditorTheme {
 	public static inline var ACCENT:Int = 0xFFFFFFFF;
 	public static inline var LINE:Int = 0xFF000000;
 
-	/** Fonte pixel so funciona nitida em 8, 16, 24... */
+	/** Fonte unica de todos os editores. */
+	public static var font(get, never):String;
+
+	static inline function get_font():String
+		return Paths.font("ui.ttf");
+
 	public static function fontSize(size:Int):Int
-		return size < 10 ? 8 : (size < 20 ? 16 : 24);
+		return size;
+
 
 	static var ready:Bool = false;
 
@@ -35,6 +41,8 @@ class EditorTheme {
 
 	/** Chame no inicio do create() de cada editor, antes de criar qualquer coisa. */
 	public static function init():Void {
+		lastLabel = new haxe.ds.ObjectMap();
+		meter = null;
 		// textos e cantos arredondados sem serrilhado
 		FlxSprite.defaultAntialiasing = false;
 		if (ready)
@@ -59,7 +67,7 @@ class EditorTheme {
 		b.height = h;
 		b.allowFocus = false;
 		b.styleNames = "ed-btn";
-		b.customStyle.fontName = FlxAssets.FONT_DEFAULT;
+		b.customStyle.fontName = font;
 		b.customStyle.fontSize = fontSize(size);
 		b.invalidateComponentStyle();
 		setText(b, label);
@@ -67,19 +75,24 @@ class EditorTheme {
 	}
 
 	static var meter:FlxText;
+	static var lastLabel:haxe.ds.ObjectMap<Button, String> = new haxe.ds.ObjectMap();
 
 	static function textWidth(label:String, fs:Int):Float {
 		if (meter == null) {
 			meter = new FlxText(0, 0, 0, "", fs);
 			meter.antialiasing = false;
 		}
-		meter.setFormat(FlxAssets.FONT_DEFAULT, fs, 0xFFFFFFFF);
+		meter.setFormat(font, fs, 0xFFFFFFFF);
 		meter.text = label;
 		return meter.textField.textWidth;
 	}
 
 	/** Poe o texto no botao medindo a largura real da fonte; se nao couber, corta e poe ".." no fim. */
 	public static function setText(b:Button, label:String):Void {
+		// medir texto é caro: só refaz quando o texto muda
+		if (lastLabel.get(b) == label)
+			return;
+		lastLabel.set(b, label);
 		var fs:Int = b.customStyle.fontSize != null ? Std.int(b.customStyle.fontSize) : 16;
 		var room = b.width - 10; // folga pras bordas do botao
 		if (label.length > 1 && room > 0 && textWidth(label, fs) > room) {
@@ -110,7 +123,7 @@ class EditorTheme {
 
 	public static function text(x:Float, y:Float, w:Float, size:Int, color:Int = TEXT, content:String = ""):FlxText {
 		var t = new FlxText(x, y, w, content, size);
-		t.setFormat(FlxAssets.FONT_DEFAULT, fontSize(size), color);
+		t.setFormat(font, fontSize(size), color);
 		t.antialiasing = false;
 		return t;
 	}
