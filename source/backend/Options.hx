@@ -41,6 +41,8 @@ class Options {
 	public static var antialiasing:Bool = true;
 	public static var shaders:Bool = true;
 	public static var lowQuality:Bool = false;
+	public static var gpuCache:Bool = false;
+	public static var vsliceHud:Bool = true;
 	public static var fpsCounter:Bool = false;
 	public static var fps:Int = 60;
 	public static var language:String = "pt-BR";
@@ -49,12 +51,14 @@ class Options {
 
 		register({id: "downscroll", category: "gameplay", type: "bool", def: false});
 		register({id: "ghostTapping", category: "gameplay", type: "bool", def: true});
+		register({id: "vsliceHud", category: "gameplay", type: "bool", def: true});
 		register({id: "splashes", category: "gameplay", type: "bool", def: true});
 		register({id: "camZooming", category: "gameplay", type: "bool", def: true});
 		register({id: "scrollSpeed", category: "gameplay", type: "choice", def: "chart", choices: ["chart", "1", "1.5", "2", "2.5", "3"]});
 		register({id: "showScore", category: "gameplay", type: "bool", def: true});
 		register({id: "antialiasing", category: "graphics", type: "bool", def: true});
 		register({id: "lowQuality", category: "graphics", type: "bool", def: false});
+		register({id: "gpuCache", category: "graphics", type: "bool", def: false});
 		register({id: "shaders", category: "graphics", type: "bool", def: true});
 		register({id: "fps", category: "graphics", type: "choice", def: "60", choices: ["30", "60", "90", "120", "144"]});
 		register({id: "fpsCounter", category: "graphics", type: "bool", def: false});
@@ -276,6 +280,8 @@ class Options {
 		antialiasing = get("antialiasing") == true;
 		shaders = get("shaders") == true;
 		lowQuality = get("lowQuality") == true;
+		gpuCache = get("gpuCache") == true;
+		vsliceHud = get("vsliceHud") == true;
 		fpsCounter = get("fpsCounter") == true;
 		Controls.showHitbox = get("hitbox") == true;
 		var f = Std.parseInt(Std.string(get("fps")));

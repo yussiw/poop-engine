@@ -7,6 +7,7 @@ import backend.Highscore;
 import backend.Lang;
 import backend.Options;
 import backend.Paths;
+import backend.Shaders;
 import backend.StagePoint;
 import backend.Song;
 import backend.SongEvents;
@@ -20,6 +21,7 @@ import scripting.Script;
 
 import flixel.FlxCamera;
 import flixel.FlxG;
+import flixel.util.FlxStringUtil;
 import flixel.FlxObject;
 import flixel.FlxSprite;
 import flixel.FlxState;
@@ -81,6 +83,10 @@ class PlayState extends FlxState {
 
 	var popups:FlxTypedGroup<FlxSprite>;
 	var killList:Array<Note> = [];
+	var covers:Array<FlxSprite> = [];
+	var coverOn:Array<Bool> = [for (i in 0...8) false];
+	// notas usadas, separadas por pista e por ter hold ou nao
+	var notePool:Array<Array<Note>> = [for (i in 0...8) []];
 	var hitbox:Array<FlxSprite> = [];
 	var camTop:FlxCamera;
 
@@ -217,9 +223,11 @@ class PlayState extends FlxState {
 			}
 		}
 		for (i in 0...4) {
-			var sy:Float = downscroll ? FlxG.height - 150 : 50;
-			var oppStrum = new Strum(50 + Note.WIDTH * i, sy, i);
-			var plrStrum = new Strum(50 + Note.WIDTH * i + FlxG.width / 2, sy, i);
+			var v = Options.vsliceHud;
+			var sy:Float = downscroll ? FlxG.height - (v ? 174 : 150) : (v ? 24 : 50);
+			var sx:Float = v ? 48 : 50;
+			var oppStrum = new Strum(sx + Note.WIDTH * i, sy, i);
+			var plrStrum = new Strum(sx + Note.WIDTH * i + FlxG.width / 2, sy, i);
 			var slide:Float = downscroll ? -10 : 10;
 			for (strum in [oppStrum, plrStrum]) {
 				strum.cameras = [camHUD];
@@ -240,6 +248,8 @@ class PlayState extends FlxState {
 		add(sustains);
 		add(notes);
 		add(splashes);
+		if (Options.vsliceHud && !Options.lowQuality)
+			makeCovers();
 		loadNotes();
 		loadEvents();
 
@@ -248,7 +258,7 @@ class PlayState extends FlxState {
 		hbBG.cameras = [camHUD];
 		add(hbBG);
 		healthBar = new FlxBar(hbBG.x + 4, hbBG.y + 4, FlxBarFillDirection.RIGHT_TO_LEFT, Std.int(hbBG.width - 8), Std.int(hbBG.height - 8), this, "health", 0, 2);
-		healthBar.createFilledBar(dad.healthColor, bf.healthColor);
+		barColors();
 		healthBar.cameras = [camHUD];
 		add(healthBar);
 		iconP1 = new HealthIcon(bf.icon, true);
@@ -263,6 +273,11 @@ class PlayState extends FlxState {
 		scoreTxt.cameras = [camHUD];
 		add(scoreTxt);
 		scoreTxt.visible = Options.get("showScore") == true;
+		if (Options.vsliceHud) {
+			scoreTxt.setPosition(hbBG.x + hbBG.width - 190, hbBG.y + 30);
+			scoreTxt.alignment = FlxTextAlign.LEFT;
+			scoreTxt.borderSize = 1;
+		}
 		updateScore();
 
 		callScript("onCreatePost");
@@ -286,6 +301,78 @@ class PlayState extends FlxState {
 	}
 
 	// Reaproveita sprites de popup em vez de criar e destruir a cada acerto.
+	function barColors():Void {
+		if (Options.vsliceHud)
+			healthBar.createFilledBar(0xFFFF0000, 0xFF66FF33);
+		else
+			healthBar.createFilledBar(dad.healthColor, bf.healthColor);
+		healthBar.updateBar();
+	}
+
+	// hold covers: 0-3 oponente, 4-7 jogador
+	function makeCovers():Void {
+		// um atlas so (o vermelho); o shader gira a cor pra cada pista
+		var hues = [-38 / 360, -178 / 360, 119 / 360, 0.0];
+		var sats = [1.0, 1.5, 1.45, 1.0];
+		var tints = [0xFFE070C8, 0xFF40E0E0, 0xFF50E040, 0xFFFF7070];
+		var lanes = [];
+		for (i in 0...4) {
+			var sh = Options.shaders ? Shaders.load("coverHue") : null;
+			if (sh != null) {
+				sh.setFloat("uHue", hues[i]);
+				sh.setFloat("uSat", sats[i]);
+			}
+			lanes.push(sh);
+		}
+		for (i in 0...8) {
+			var s = new FlxSprite(-1000, -1000);
+			s.frames = Paths.sparrow("game/covers/holdCoverRed");
+			if (lanes[i % 4] != null)
+				s.shader = lanes[i % 4];
+			else
+				s.color = tints[i % 4];
+			s.animation.addByPrefix("start", "holdCoverStartRed", 24, false);
+			s.animation.addByPrefix("hold", "holdCoverRed0", 24, true);
+			s.animation.addByPrefix("end", "holdCoverEndRed", 24, false);
+			s.antialiasing = Options.antialiasing;
+			s.cameras = [camHUD];
+			s.visible = false;
+			covers.push(s);
+			add(s);
+		}
+	}
+
+	function updateCovers():Void {
+		if (covers.length == 0)
+			return;
+		var on = [for (i in 0...8) false];
+		for (n in notes.members)
+			if (n != null && n.alive && n.wasHit && n.sustainLength > 0 && Conductor.songPosition < n.strumTime + n.sustainLength - 30)
+				on[n.lane + (n.mustPress ? 4 : 0)] = true;
+		for (i in 0...8) {
+			var s = covers[i];
+			var strum = i < 4 ? oppStrums[i] : playerStrums[i - 4];
+			s.setPosition(strum.x - 110, strum.y - 103);
+			if (on[i] && !coverOn[i]) {
+				s.visible = true;
+				s.animation.play("start", true);
+			} else if (!on[i] && coverOn[i]) {
+				if (i >= 4)
+					s.animation.play("end", true);
+				else
+					s.visible = false;
+			}
+			coverOn[i] = on[i];
+			var an = s.animation.curAnim;
+			if (an != null && an.finished) {
+				if (an.name == "start")
+					s.animation.play("hold", true);
+				else if (an.name == "end")
+					s.visible = false;
+			}
+		}
+	}
+
 	function popupSprite(key:String):FlxSprite {
 		var p = popups.getFirstDead();
 		if (p == null)
@@ -449,7 +536,7 @@ class PlayState extends FlxState {
 				iconP1 = ni;
 			else
 				iconP2 = ni;
-			healthBar.createFilledBar(dad.healthColor, bf.healthColor);
+			barColors();
 			healthBar.updateBar();
 		}
 	}
@@ -599,7 +686,12 @@ class PlayState extends FlxState {
 		}
 		while (unspawnIdx < unspawn.length && unspawn[unspawnIdx].t - Conductor.songPosition < 1800 / speed) {
 			var d = unspawn[unspawnIdx++];
-			var n = new Note(d.t, d.d, d.sus, d.p);
+			var free = notePool[d.d + (d.sus > 0 ? 4 : 0)];
+			var n = free.pop();
+			if (n == null)
+				n = new Note(d.t, d.d, d.sus, d.p);
+			else
+				n.reuse(d.t, d.sus, d.p);
 			n.ch = d.ch;
 			notes.add(n);
 			if (n.sustain != null)
@@ -885,9 +977,11 @@ class PlayState extends FlxState {
 		}
 		for (n in kill) {
 			notes.remove(n, true);
-			if (n.sustain != null) {
+			if (n.sustain != null)
 				sustains.remove(n.sustain, true);
-				n.sustain.destroy();
+			if (n.tail != null)
+				sustains.remove(n.tail, true);
+			notePool[n.lane + (n.sustain != null ? 4 : 0)].push(n);
 			}
 			if (n.tail != null) {
 				sustains.remove(n.tail, true);
@@ -908,7 +1002,7 @@ class PlayState extends FlxState {
 			center = n.y + n.height / 2;
 			len = n.sustainLength * pxMs;
 		}
-		var a = n.tooLate ? 0.25 : 0.6;
+		var a:Float = n.tooLate ? 0.25 : (Options.vsliceHud ? 1 : 0.6);
 		if (len <= 2) {
 			s.visible = false;
 			if (t != null)
@@ -966,6 +1060,15 @@ class PlayState extends FlxState {
 				parts.push(num);
 			}
 		}
+		if (Options.vsliceHud) {
+			rating.x = FlxG.width * 0.474 - rating.width / 2;
+			rating.y = FlxG.height * 0.45 - 60 - rating.height / 2;
+			rating.velocity.x = 0;
+			for (i in 1...parts.length) {
+				parts[i].x = FlxG.width * 0.507 - 36 * (parts.length - i) - 65;
+				parts[i].y = FlxG.height * 0.44;
+			}
+		}
 		for (p in parts) {
 			FlxTween.tween(p, {alpha: 0}, 0.2, {
 				startDelay: Conductor.crochet * 0.002,
@@ -979,10 +1082,15 @@ class PlayState extends FlxState {
 		accuracy = acc;
 		if (callScript("onUpdateScore", [score, misses, acc]))
 			return;
+		if (Options.vsliceHud) {
+			scoreTxt.text = "Score: " + FlxStringUtil.formatMoney(score, false, true);
+			return;
+		}
 		scoreTxt.text = Lang.get("game.score") + ':$score | ' + Lang.get("game.breaks") + ':$misses | ' + Lang.get("game.accuracy") + ':' + FlxMath.roundDecimal(acc, 2) + '%';
 	}
 	function updateHud(elapsed:Float):Void {
 		health = FlxMath.bound(health, 0, 2);
+		updateCovers();
 		for (i in 0...hitbox.length)
 			hitbox[i].alpha = Controls.pressed[i] ? 0.22 : Math.max(0, hitbox[i].alpha - elapsed * 2);
 
@@ -1011,6 +1119,14 @@ class PlayState extends FlxState {
 				(cast s : LuaScript).close();
 		#end
 		instance = null;
+		for (free in notePool)
+			for (n in free) {
+				if (n.sustain != null)
+					n.sustain.destroy();
+				if (n.tail != null)
+					n.tail.destroy();
+				n.destroy();
+			}
 		super.destroy();
 	}
 }

@@ -22,6 +22,33 @@ class Note extends FlxSprite {
 	public var sustain:FlxSprite = null;
 	public var tail:FlxSprite = null;
 
+	// devolve uma nota usada ao estado inicial (pool do PlayState)
+	public function reuse(strumTime:Float, sustainLength:Float, mustPress:Bool):Void {
+		this.strumTime = strumTime;
+		this.sustainLength = sustainLength;
+		this.mustPress = mustPress;
+		wasHit = tooLate = held = false;
+		ch = -1;
+		var parts:Array<FlxSprite> = [this, sustain, tail];
+		for (s in parts) {
+			if (s == null)
+				continue;
+			s.revive();
+			s.setPosition(-1000, -1000);
+			s.visible = true;
+			s.color = 0xFFFFFFFF;
+			s.angle = 0;
+			s.flipX = s.flipY = false;
+			s.clipRect = null;
+			s.shader = null;
+			s.antialiasing = Options.antialiasing;
+			s.alpha = s == this ? 1 : 0.6;
+			s.scale.set(SCALE, s == sustain ? 1 : SCALE);
+			s.updateHitbox();
+			s.animation.play(s.animation.name, true);
+		}
+	}
+
 	public function new(strumTime:Float, lane:Int, sustainLength:Float, mustPress:Bool) {
 		super(-1000, -1000);
 		this.strumTime = strumTime;

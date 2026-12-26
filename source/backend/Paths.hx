@@ -1,5 +1,6 @@
 package backend;
 
+import backend.Options;
 import animate.FlxAnimateAssets;
 import animate.FlxAnimateFrames;
 import objects.Alphabet;
@@ -468,6 +469,12 @@ class Paths {
 		g.persist = true;
 		g.destroyOnNoUse = false;
 		loadedImages.set(id, true);
+		// manda pra GPU e libera a copia na RAM
+		var ctx = FlxG.stage.context3D;
+		if (Options.gpuCache && ctx != null) {
+			@:privateAccess bmd.getTexture(ctx);
+			bmd.disposeImage();
+		}
 		return g;
 	}
 
