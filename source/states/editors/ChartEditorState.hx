@@ -305,7 +305,7 @@ class ChartEditorState extends FlxState {
 	}
 
 	function loadChart():Void {
-		var raw:Dynamic = isNew ? null : (Song.isNew(songId) ? Song.chart(songId, diff) : Paths.json('songs/$songId/chart.json'));
+		var raw:Dynamic = isNew ? null : (Song.isNew(songId) || Song.hasChart(songId, diff) ? Song.chart(songId, diff) : null);
 		if (raw == null) {
 			songObj = {
 				song: newName,

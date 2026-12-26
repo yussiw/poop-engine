@@ -57,6 +57,14 @@ class Song {
 		return out;
 	}
 
+	// Psych: data/<id>/<id>[-dificuldade].json
+	static function psychPath(id:String, diff:String):String
+		return 'data/$id/$id' + (diff == "normal" ? "" : '-$diff') + ".json";
+
+	/** Existe chart antigo (nosso ou da Psych) pra essa música? */
+	public static function hasChart(id:String, diff:String):Bool
+		return Paths.exists('songs/$id/chart.json') || Paths.exists(psychPath(id, diff)) || Paths.exists(psychPath(id, "normal"));
+
 	public static function difficulties(id:String):Array<String> {
 		var m:Dynamic = meta(id);
 		if (m != null && m.difficulties != null) {
@@ -64,17 +72,25 @@ class Song {
 			if (d.length > 0)
 				return d;
 		}
+		if (m == null && !Paths.exists('songs/$id/chart.json')) {
+			var found = ["easy", "normal", "hard"].filter(function(d) return Paths.exists(psychPath(id, d)));
+			if (found.length > 0)
+				return found;
+		}
 		return ["normal"];
 	}
 
 	public static function chart(id:String, diff:String):Dynamic {
 		var m:Dynamic = meta(id);
-		var file:Dynamic = Paths.json(m == null ? 'songs/$id/chart.json' : 'songs/$id/charts/$diff.json');
+		var path = m != null ? 'songs/$id/charts/$diff.json' : 'songs/$id/chart.json';
+		if (m == null && !Paths.exists(path))
+			path = Paths.exists(psychPath(id, diff)) ? psychPath(id, diff) : psychPath(id, "normal");
+		var file:Dynamic = Paths.json(path);
 		if (file == null)
 			file = {notes: []};
 		var data:Dynamic = (file.song != null && !Std.isOfType(file.song, String)) ? file.song : file;
 		if (m == null)
-			return data;
+			return PsychChart.convert(data);
 
 		// meta vale como padrao; o chart da dificuldade pode sobrescrever
 		var out:Dynamic = {};

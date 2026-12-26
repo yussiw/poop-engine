@@ -11,7 +11,24 @@ class SongEvents {
 		var out:Array<SongEv> = [];
 
 		var other:Dynamic = Paths.json('songs/$id/events.json');
-		var list:Array<Dynamic> = other != null && other.events != null ? other.events : old.filter(function(e) return !isCam(Std.string(e.e)));
+		if (other == null)
+			other = Paths.json('data/$id/events.json');
+		// a Psych SOMA o events.json com os eventos de dentro do chart; o nosso substitui
+		var psych = false;
+		if (other != null) {
+			if (other.song != null) {
+				other = other.song;
+				psych = true;
+			}
+			var first:Dynamic = other.events != null ? other.events[0] : null;
+			if (first != null && Std.isOfType(first, Array))
+				psych = true;
+			PsychChart.convert(other);
+		}
+		var inChart = old.filter(function(e) return !isCam(Std.string(e.e)));
+		var list:Array<Dynamic> = other != null && other.events != null ? PsychChart.events(other.events) : inChart;
+		if (psych && list != inChart)
+			list = list.concat(inChart);
 		for (e in list)
 			out.push({t: e.t, name: Std.string(e.e), p: [str(e.v1), str(e.v2)]});
 
