@@ -12,5 +12,5 @@ story-mode-atlas: 2026-12-16 story mode original, atlas do animate (dad/gf), tut
 bluhh
 options fiz
 addons
-
 novo update pequeno com cache e blah blah
+tabom
