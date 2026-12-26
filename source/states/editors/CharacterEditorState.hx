@@ -156,6 +156,13 @@ class CharacterEditorState extends FlxState {
 		label(bx, 262, "Image file:", 1, 1);
 		bImage = ui.add(bx, 280, bw, 26, "", null, false, 1, 1);
 		ui.add(bx, 318, bw, 26, "Delete character…", function() deleteHint(), false, 1, 1);
+		var forms:Array<{t:String, f:Void->Void}> = [
+			{t: "New character", f: newCharForm}, {t: "Edit properties", f: propsForm},
+			{t: "New animation", f: function() animForm(true)}, {t: "Edit animation", f: function() animForm(false)},
+			{t: "Delete animation", f: deleteAnim}
+		];
+		for (i in 0...forms.length)
+			ui.add(bx, 358 + i * 32, bw, 28, forms[i].t, forms[i].f, false, 1, 1);
 		ui.setTab(1, 0);
 
 		loadChar(Std.int(Math.max(0, ids.indexOf("bf"))));
@@ -352,6 +359,112 @@ class CharacterEditorState extends FlxState {
 
 	function deleteHint():Void
 		setStatus("Para apagar um personagem, remova data/characters/" + ids[ci] + ".json do seu mod.");
+
+	function newCharForm():Void {
+		if (dirty) {
+			setStatus("Salve o personagem atual antes de criar outro.", true);
+			return;
+		}
+		openSubState(new FormSubState(["Character id", "Image (inside images/)", "Icon"], ["", "characters/", "face"], function(v) {
+			if (!~/^[A-Za-z0-9_-]+$/.match(v[0]) || ids.indexOf(v[0]) >= 0)
+				return "Use a new id: letters, numbers, - or _";
+			if (!Paths.exists('images/${v[1]}.png') || !Paths.exists('images/${v[1]}.xml'))
+				return "Needs the .png and .xml in images/";
+			ids.push(v[0]);
+			ci = ids.length - 1;
+			data = {image: v[1], icon: v[2], anims: []};
+			ai = 0;
+			touched();
+			buildSprite();
+			refresh();
+			return null;
+		}));
+	}
+
+	function propsForm():Void {
+		var c:Array<Int> = data.healthColor != null ? data.healthColor : [255, 0, 0];
+		var hex = StringTools.hex(c[0], 2) + StringTools.hex(c[1], 2) + StringTools.hex(c[2], 2);
+		openSubState(new FormSubState(["Image (inside images/)", "Icon", "Health color (RRGGBB)", "Sing steps", "Scale"], [
+			data.image, data.icon != null ? data.icon : "face", hex, Std.string(data.singSteps != null ? data.singSteps : 4),
+			Std.string(data.scale != null ? data.scale : 1)
+		], function(v) {
+			var steps = Std.parseFloat(v[3]);
+			var sc = Std.parseFloat(v[4]);
+			if (!~/^#?[0-9A-Fa-f]{6}$/.match(v[2]) || !(steps > 0) || !(sc > 0))
+				return "Check color, sing steps and scale";
+			if (data.atlas == null && !Paths.exists('images/${v[0]}.png'))
+				return 'Not found: images/${v[0]}.png';
+			var h = StringTools.replace(v[2], "#", "");
+			if (data.atlas == null)
+				data.image = v[0];
+			data.icon = v[1];
+			data.healthColor = [for (i in 0...3) Std.parseInt("0x" + h.substr(i * 2, 2))];
+			data.singSteps = steps;
+			data.scale = sc;
+			touched();
+			buildSprite();
+			refresh();
+			return null;
+		}));
+	}
+
+	function animForm(isNew:Bool):Void {
+		var a:Dynamic = isNew ? {name: "", prefix: prefixes.length > 0 ? prefixes[0] : "", fps: 24, offsets: [0, 0]} : curAnim();
+		if (a == null) {
+			setStatus("Crie uma animacao primeiro.", true);
+			return;
+		}
+		var o:Array<Float> = a.offsets != null ? a.offsets : [0, 0];
+		var ind:Array<Int> = a.indices;
+		openSubState(new FormSubState(["Name (idle, singLEFT...)", "Prefix in the XML", "FPS", "Indices (0,1,2 or empty)", "Offset X", "Offset Y"], [
+			a.name, a.prefix, Std.string(a.fps != null ? a.fps : 24), ind == null ? "" : ind.join(","), Std.string(o[0]), Std.string(o[1])
+		], function(v) {
+			var fps = Std.parseInt(v[2]);
+			var x = Std.parseFloat(v[4]);
+			var y = Std.parseFloat(v[5]);
+			if (v[0] == "" || v[1] == "" || fps == null || fps < 1 || Math.isNaN(x) || Math.isNaN(y))
+				return "Fill name, prefix, FPS and offsets";
+			var list:Array<Null<Int>> = v[3] == "" ? [] : [for (n in v[3].split(",")) Std.parseInt(StringTools.trim(n))];
+			if (list.indexOf(null) >= 0)
+				return "Indices must be numbers";
+			var anims:Array<Dynamic> = data.anims;
+			for (other in anims)
+				if (other != a && other.name == v[0])
+					return "That name already exists";
+			a.name = v[0];
+			a.prefix = v[1];
+			a.fps = fps;
+			a.offsets = [x, y];
+			if (list.length > 0)
+				a.indices = list;
+			else
+				Reflect.deleteField(a, "indices");
+			if (isNew) {
+				anims.push(a);
+				ai = anims.length - 1;
+			}
+			touched();
+			rebuildAnims();
+			refresh();
+			return null;
+		}));
+	}
+
+	function deleteAnim():Void {
+		var a = curAnim();
+		if (a == null)
+			return;
+		openSubState(new FormSubState(['Type ${a.name} to delete it'], [""], function(v) {
+			if (v[0] != a.name)
+				return "Name does not match";
+			data.anims.remove(a);
+			ai = 0;
+			touched();
+			rebuildAnims();
+			refresh();
+			return null;
+		}));
+	}
 
 	function refresh():Void {
 		var a = curAnim();

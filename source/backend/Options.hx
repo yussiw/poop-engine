@@ -91,7 +91,7 @@ class Options {
 
 		register({id: "edChar", category: "debug", type: "action", action: function() states.TransitionSubState.go(new states.editors.CharacterEditorState())});
 		register({id: "edChart", category: "debug", type: "action", action: function() states.TransitionSubState.go(new states.editors.ChartPickState())});
-		register({id: "edStage", category: "debug", type: "action", action: function() states.TransitionSubState.go(new states.ComingSoonState(function() return new states.OptionsState()))});
+		register({id: "edStage", category: "debug", type: "action", action: function() states.TransitionSubState.go(new states.editors.StageEditorState())});
 		register({id: "edScript", category: "debug", type: "action", action: function() states.TransitionSubState.go(new states.editors.HScriptPickState())});
 	}
 
