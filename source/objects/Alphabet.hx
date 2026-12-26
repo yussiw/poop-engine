@@ -77,6 +77,15 @@ class Alphabet extends FlxSpriteGroup {
 			l.frames = f;
 			l.frame = fr;
 			l.updateHitbox();
+			// símbolos pequenos vêm colados no topo: alinha com a altura das letras
+			var ref = f.getByName("character-a0000");
+			if (ref != null) {
+				var free = ref.sourceSize.y - l.height;
+				if (c == "-" || c == "+" || c == ":")
+					l.y += free / 2;
+				else if (c == "." || c == "," || c == "_")
+					l.y += free;
+			}
 			l.antialiasing = Options.antialiasing;
 			add(l);
 			xPos += l.width;

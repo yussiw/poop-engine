@@ -1,20 +1,17 @@
 package ui;
 
-import backend.Controls;
 import backend.Options;
-import backend.Paths;
 import flixel.FlxCamera;
 import flixel.FlxG;
 import flixel.FlxSprite;
 import flixel.group.FlxGroup;
-import flixel.text.FlxText;
+import flixel.math.FlxMath;
 import flixel.util.FlxColor;
-import flixel.util.FlxSpriteUtil;
 import states.editors.ChartEditorState;
 import states.PlayState;
 
 class TouchCursor extends FlxGroup {
-	static inline var HOLD:Float = 0.7;
+	static inline var FADE:Float = 0.25;
 	static var hooked:Bool = false;
 	public static function init():Void {
 		if (hooked)
@@ -32,16 +29,13 @@ class TouchCursor extends FlxGroup {
 		st.add(new TouchCursor());
 	}
 
+	static inline var SIZE:Int = 80;
+	static inline var CORE:Float = 20;
+
 	var cam:FlxCamera;
-	var trail:FlxSprite;
-	var startDot:FlxSprite;
-	var ring:FlxSprite;
-	var label:FlxText;
-	var all:Array<FlxSprite>;
+	var dot:FlxSprite;
 
 	var down:Bool = false;
-	var sx:Float = 0;
-	var sy:Float = 0;
 	var cx:Float = 0;
 	var cy:Float = 0;
 	var holdT:Float = 0;
@@ -53,33 +47,25 @@ class TouchCursor extends FlxGroup {
 		cam.bgColor = FlxColor.TRANSPARENT;
 		FlxG.cameras.add(cam, false);
 
-		trail = new FlxSprite().makeGraphic(1, 6, FlxColor.WHITE);
-		trail.origin.set(0, 3);
-		trail.alpha = 0.6;
-
-		startDot = new FlxSprite().makeGraphic(24, 24, FlxColor.TRANSPARENT, true);
-		FlxSpriteUtil.drawCircle(startDot, 12, 12, 10, FlxColor.WHITE);
-
-		ring = new FlxSprite().makeGraphic(72, 72, FlxColor.TRANSPARENT, true);
-		FlxSpriteUtil.drawCircle(ring, 36, 36, 32, 0x66FFFFFF, {thickness: 5, color: FlxColor.WHITE});
-
-		label = new FlxText(0, 0, 0, "", 24);
-		label.setFormat(Paths.font("vcr.ttf"), 24, FlxColor.WHITE, FlxTextAlign.LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
-		label.borderSize = 2;
-
-		all = [trail, startDot, ring, label];
-		for (s in all) {
-			s.scrollFactor.set();
-			s.cameras = [cam];
-			s.antialiasing = Options.antialiasing;
-			s.visible = false;
-			add(s);
-		}
-	}
-
-	function hideAll():Void {
-		for (s in all)
-			s.visible = false;
+		// miolo macio + brilho em volta, sem borda (desenhado pixel a pixel)
+		dot = new FlxSprite().makeGraphic(SIZE, SIZE, FlxColor.TRANSPARENT, true);
+		var half = SIZE / 2;
+		for (y in 0...SIZE)
+			for (x in 0...SIZE) {
+				var dx = x + 0.5 - half;
+				var dy = y + 0.5 - half;
+				var d = Math.sqrt(dx * dx + dy * dy);
+				var core = Math.max(0, Math.min(1, CORE - d + 0.5));
+				var glow = Math.max(0, 1 - d / half);
+				var a = Std.int(255 * Math.min(1, core * 0.75 + glow * glow * 0.9));
+				dot.pixels.setPixel32(x, y, (a << 24) | 0x9FD4FF);
+			}
+		dot.dirty = true;
+		dot.scrollFactor.set();
+		dot.cameras = [cam];
+		dot.antialiasing = Options.antialiasing;
+		dot.visible = false;
+		add(dot);
 	}
 
 	override function update(elapsed:Float):Void {
@@ -87,14 +73,13 @@ class TouchCursor extends FlxGroup {
 		if (!Options.touchCursor) {
 			down = false;
 			holdT = 0;
-			hideAll();
+			dot.visible = false;
 			return;
 		}
 
 		var found = false;
 		var px:Float = 0;
 		var py:Float = 0;
-		var jp = false;
 		var jr = false;
 		for (t in FlxG.touches.list) {
 			if (!(t.justPressed || t.pressed || t.justReleased))
@@ -103,7 +88,6 @@ class TouchCursor extends FlxGroup {
 				found = true;
 				px = t.screenX;
 				py = t.screenY;
-				jp = t.justPressed;
 				jr = t.justReleased;
 				activeId = t.touchPointID;
 			}
@@ -115,71 +99,30 @@ class TouchCursor extends FlxGroup {
 				found = true;
 				px = m.screenX;
 				py = m.screenY;
-				jp = m.justPressed;
 				jr = m.justReleased;
 			}
 		}
 		#end
 
 		if (found) {
-			if (jp || !down) {
-				down = true;
-				sx = px;
-				sy = py;
-			}
+			if (!down)
+				dot.scale.set(1.35, 1.35); // "pop" no começo do toque
+			down = !jr;
 			cx = px;
 			cy = py;
-			holdT = HOLD;
-			if (jr)
-				down = false;
+			holdT = FADE;
 		} else {
 			down = false;
 			holdT = Math.max(0, holdT - elapsed);
 		}
 
-		if (!down && holdT <= 0) {
-			hideAll();
-			return;
-		}
-
-		var dx = cx - sx;
-		var dy = cy - sy;
-		var d = Math.sqrt(dx * dx + dy * dy);
-		var swipe = d >= Controls.SWIPE_MIN;
-		var name = "TOQUE";
-		if (swipe) {
-			if (Math.abs(dx) > Math.abs(dy))
-				name = dx > 0 ? "DIREITA" : "ESQUERDA";
-			else
-				name = dy < 0 ? "CIMA" : "BAIXO";
-		}
-		var a = down ? 1.0 : holdT / HOLD;
-		var tint:FlxColor = FlxColor.WHITE;
-		if (swipe)
-			tint = 0xFF99FFBB;
-
-		ring.visible = true;
-		ring.alpha = a;
-		ring.color = tint;
-		ring.setPosition(cx - 36, cy - 36);
-
-		var showLine = d > 8;
-		trail.visible = startDot.visible = showLine;
-		if (showLine) {
-			trail.scale.x = d;
-			trail.angle = Math.atan2(dy, dx) * 180 / Math.PI;
-			trail.setPosition(sx, sy - 3);
-			trail.alpha = 0.6 * a;
-			trail.color = tint;
-			startDot.setPosition(sx - 12, sy - 12);
-			startDot.alpha = 0.8 * a;
-			startDot.color = tint;
-		}
-		label.visible = true;
-		label.text = name;
-		label.alpha = a;
-		label.color = tint;
-		label.x = Math.max(8, Math.min(FlxG.width - label.width - 8, cx + 44));
-		label.y = Math.max(8, Math.min(FlxG.height - label.height - 8, cy - 70));
+		// apertado: encolhe até o normal; soltou: abre como uma onda e some
+		var left = holdT / FADE;
+		var target = down ? 1.0 : 1.6 - 0.6 * left;
+		var k = down ? FlxMath.bound(elapsed * 18, 0, 1) : 1.0;
+		dot.scale.x = dot.scale.y = FlxMath.lerp(dot.scale.x, target, k);
+		dot.visible = down || holdT > 0;
+		dot.alpha = down ? 1.0 : left;
+		dot.setPosition(cx - SIZE / 2, cy - SIZE / 2);
 	}
 }
