@@ -306,7 +306,6 @@ class PlayState extends FlxState {
 			healthBar.createFilledBar(0xFFFF0000, 0xFF66FF33);
 		else
 			healthBar.createFilledBar(dad.healthColor, bf.healthColor);
-		healthBar.updateBar();
 	}
 
 	// hold covers: 0-3 oponente, 4-7 jogador
@@ -982,12 +981,6 @@ class PlayState extends FlxState {
 			if (n.tail != null)
 				sustains.remove(n.tail, true);
 			notePool[n.lane + (n.sustain != null ? 4 : 0)].push(n);
-			}
-			if (n.tail != null) {
-				sustains.remove(n.tail, true);
-				n.tail.destroy();
-			}
-			n.destroy();
 		}
 	}
 	function layoutSustain(n:Note, strum:Strum, end:Float):Void {
