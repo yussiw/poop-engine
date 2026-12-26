@@ -1,8 +1,5 @@
 # Story Mode
 
-Igual ao do FNF original (0.2.8): barra preta no topo, faixa amarela com 3 personagens,
-lista de semanas embaixo, TRACKS à esquerda e seletor de dificuldade com setas.
-
 ## Semanas — `data/weeks/<id>.json`
 
 ```json
