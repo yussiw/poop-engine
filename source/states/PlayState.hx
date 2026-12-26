@@ -210,7 +210,7 @@ class PlayState extends FlxState {
 			voices = FlxG.sound.load(voiceSnd);
 		if (Controls.showHitbox) {
 			var laneW = FlxG.width / 4;
-			var laneColors = [0xFFC24B99, 0xFF00FFFF, 0xFF12FA05, 0xFFF9393F];
+			var laneColors = [0x38C24B99, 0x3800FFFF, 0x3812FA05, 0x38F9393F];
 
 			camTop = new FlxCamera();
 			camTop.bgColor = FlxColor.TRANSPARENT;
@@ -1087,7 +1087,7 @@ class PlayState extends FlxState {
 		health = FlxMath.bound(health, 0, 2);
 		updateCovers();
 		for (i in 0...hitbox.length)
-			hitbox[i].alpha = Controls.pressed[i] ? 0.22 : Math.max(0, hitbox[i].alpha - elapsed * 2);
+			hitbox[i].alpha = Controls.pressed[i] ? 1 : Math.max(0, hitbox[i].alpha - elapsed * 9);
 
 		if (!callScript("onUpdateIcons", [elapsed])) {
 			var cx = healthBar.x + healthBar.width * (1 - health / 2);
