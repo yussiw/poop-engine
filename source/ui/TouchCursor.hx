@@ -29,8 +29,8 @@ class TouchCursor extends FlxGroup {
 		st.add(new TouchCursor());
 	}
 
-	static inline var SIZE:Int = 80;
-	static inline var CORE:Float = 20;
+	static inline var SIZE:Int = 56;
+	static inline var CORE:Float = 11;
 
 	var cam:FlxCamera;
 	var dot:FlxSprite;
@@ -47,7 +47,7 @@ class TouchCursor extends FlxGroup {
 		cam.bgColor = FlxColor.TRANSPARENT;
 		FlxG.cameras.add(cam, false);
 
-		// miolo macio + brilho em volta, sem borda (desenhado pixel a pixel)
+		// disco translúcido com ponto no centro, sem borda
 		dot = new FlxSprite().makeGraphic(SIZE, SIZE, FlxColor.TRANSPARENT, true);
 		var half = SIZE / 2;
 		for (y in 0...SIZE)
@@ -55,9 +55,9 @@ class TouchCursor extends FlxGroup {
 				var dx = x + 0.5 - half;
 				var dy = y + 0.5 - half;
 				var d = Math.sqrt(dx * dx + dy * dy);
-				var core = Math.max(0, Math.min(1, CORE - d + 0.5));
-				var glow = Math.max(0, 1 - d / half);
-				var a = Std.int(255 * Math.min(1, core * 0.75 + glow * glow * 0.9));
+				var outer = FlxMath.bound(half - d + 0.5, 0, 1);
+				var inner = FlxMath.bound(CORE - d + 0.5, 0, 1);
+				var a = Std.int(90 * outer + 155 * inner);
 				dot.pixels.setPixel32(x, y, (a << 24) | 0x9FD4FF);
 			}
 		dot.dirty = true;
