@@ -146,6 +146,8 @@ class PlayState extends FlxState {
 
 		var stageName:String = chart.stage != null ? chart.stage : "default";
 		var stageData:Dynamic = Paths.json('data/stages/$stageName.json');
+		if (stageData == null) // stage que o mod não trouxe
+			stageData = Paths.json('data/stages/default.json');
 		defaultZoom = stageData.zoom != null ? stageData.zoom : 0.9;
 		FlxG.camera.zoom = defaultZoom;
 		stageZoom = defaultZoom;
