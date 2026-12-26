@@ -106,7 +106,7 @@ class NewModSubState extends FlxSubState {
 			tf.x = caption.x * sc.x;
 			tf.width = 420 * sc.x;
 			tf.height = 36 * sc.y;
-			tf.addEventListener(FocusEvent.FOCUS_IN, onFocus);
+			tf.addEventListener(FocusEvent.FOCUS_IN, onFieldFocus);
 			FlxG.game.addChild(tf);
 			inputs.push(tf);
 		}
@@ -121,7 +121,7 @@ class NewModSubState extends FlxSubState {
 	}
 
 	// sobe o formulario pra o teclado nao cobrir o campo
-	function onFocus(e:FocusEvent):Void {
+	function onFieldFocus(e:FocusEvent):Void {
 		var row = Std.int(inputs.indexOf(cast e.currentTarget) / 2);
 		place(row > 1 ? (row - 1) * ROW : 0);
 	}
@@ -158,7 +158,7 @@ class NewModSubState extends FlxSubState {
 
 	function removeForm():Void {
 		for (tf in inputs) {
-			tf.removeEventListener(FocusEvent.FOCUS_IN, onFocus);
+			tf.removeEventListener(FocusEvent.FOCUS_IN, onFieldFocus);
 			if (tf.parent != null)
 				tf.parent.removeChild(tf);
 		}
