@@ -45,7 +45,9 @@ class TransitionSubState extends FlxSubState {
 		next = StateRedirect.resolve(next);
 		busy = true;
 		var leaf:FlxState = FlxG.state;
-		while (leaf.subState != null)
+		// nunca pendura a transicao nova na de entrada: se ela fechar, leva a nova junto
+		// e "busy" fica preso em true. Abrir no pai substitui a de entrada.
+		while (leaf.subState != null && !Std.isOfType(leaf.subState, TransitionSubState))
 			leaf = leaf.subState;
 		var t = new TransitionSubState(true);
 		t.next = next;
