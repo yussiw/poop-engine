@@ -9,7 +9,7 @@ A poop engine suporta classes por script através do sistema de classes HScript 
 - O script precisa usar a extensão `.hxc`.
 - Classes de personagem por script devem estender `scripting.ScriptedCharacter`, **e não `Character` diretamente**.
 
-esse ultimo ponto é importante: `ScriptedCharacter` estende a classe `Character` da engine e implementa a interface `HScriptedClass` do Polymod. É essa interface que permite ao polymod descobrir e registrar a classe. Uma classe que estende `Character` diretamente até pode ser interpretada como hscript, mas não será registrada como uma classe de personagem
+esse ultimo ponto é importante: `ScriptedCharacter` estende a classe `Character` da engine e implementa a interface `HScriptedClass` do polymod e essa interface que permite ao polymod descobrir e registrar a classe
 
 ## Localização do script
 
