@@ -117,7 +117,7 @@ class MainMenuState extends FlxState {
 		var t = "MOD: " + (cm == "" ? "(base)" : cm) + "  [" + mods.length + " encontrado(s)]\n";
 		t += "esquerda = escolher mod | direita = recarregar\ntoque no canto superior direito = mostrar este log";
 		if (!Paths.externalReady)
-			t += "\n\nSEM ACESSO A PASTA DE MODS. Conceda 'acesso a todos os arquivos' ao app e toque no canto superior direito pra pedir de novo. Deslize pra direita pra tentar outra vez.\n\n"
+			t += "\n\n" + Lang.tr("SEM ACESSO A PASTA DE MODS. Conceda 'acesso a todos os arquivos' ao app e toque no canto superior direito pra pedir de novo. Deslize pra direita pra tentar outra vez.", "NO ACCESS TO THE MODS FOLDER. Grant the app 'all files access' and tap the top right corner to ask again. Swipe right to retry.") + "\n\n"
 				+ Paths.diagnostics();
 		else if (mods.length == 0)
 			t += "\n\n" + Lang.get("mods.none", "NO MODS FOUND. Put the mod folder here and swipe right to reload:") + " " + Paths.modsDir();

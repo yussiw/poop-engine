@@ -1,5 +1,7 @@
 package states.editors;
 
+import backend.Lang;
+
 import backend.Options;
 import backend.Paths;
 import scripting.HScriptHighlight;
@@ -103,7 +105,7 @@ class HScriptEditorState extends FlxState {
 		#end
 
 		layout();
-		setStatus((existed ? "songs/" + songId + "/script.hx" : "Novo script: songs/" + songId + "/script.hx") + (mod == "" ? " | SEM MOD ATIVO: nao da pra salvar" : " | Mod: " + mod),
+		setStatus((existed ? "songs/" + songId + "/script.hx" : Lang.tr("Novo script: songs/", "New script: songs/") + songId + "/script.hx") + (mod == "" ? Lang.tr(" | SEM MOD ATIVO: nao da pra salvar", " | NO ACTIVE MOD: can't save") : " | Mod: " + mod),
 			mod == "");
 	}
 
@@ -182,25 +184,25 @@ class HScriptEditorState extends FlxState {
 		#if sys
 		var mod = Paths.currentMod();
 		if (mod == "" || !Paths.externalReady) {
-			setStatus("Escolha um MOD antes de salvar (menu principal: deslize pra esquerda). A base nao e alterada.", true);
+			setStatus(Lang.tr("Escolha um MOD antes de salvar (menu principal: deslize pra esquerda). A base nao e alterada.", "Choose a MOD before saving (main menu: swipe left). Base files are not changed."), true);
 			return false;
 		}
 		try {
 			var code = StringTools.replace(StringTools.replace(tf.text, "\r\n", "\n"), "\r", "\n");
 			var dir = Paths.modsDir() + mod + "/songs/" + songId + "/";
 			if (!Paths.ensureDir(dir))
-				throw "nao consegui criar " + dir;
+				throw "could not create " + dir;
 			File.saveContent(dir + "script.hx", code);
 			dirty = false;
 			armed = false;
 			var err = check(code);
 			if (err == null)
-				setStatus("Salvo! " + dir + "script.hx");
+				setStatus(Lang.tr("Salvo! ", "Saved! ") + dir + "script.hx");
 			else
-				setStatus("Salvo, mas com erro de sintaxe: " + err, true);
+				setStatus(Lang.tr("Salvo, mas com erro de sintaxe: ", "Saved, but with a syntax error: ") + err, true);
 			return true;
 		} catch (e:Dynamic) {
-			setStatus("ERRO ao salvar: " + Std.string(e), true);
+			setStatus(Lang.tr("ERRO ao salvar: ", "ERROR while saving: ") + Std.string(e), true);
 			return false;
 		}
 		#else
@@ -213,7 +215,7 @@ class HScriptEditorState extends FlxState {
 			return;
 		if (dirty && !armed) {
 			armed = true;
-			setStatus("ALTERACOES NAO SALVAS! Toque em Voltar de novo pra sair sem salvar.", true);
+			setStatus(Lang.tr("ALTERACOES NAO SALVAS! Toque em Voltar de novo pra sair sem salvar.", "UNSAVED CHANGES! Tap Back again to leave without saving."), true);
 			return;
 		}
 		leaving = true;

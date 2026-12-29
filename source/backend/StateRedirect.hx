@@ -54,7 +54,7 @@ class StateRedirect {
 		if (Std.isOfType(cur, ModState) && cast(cur, ModState).stateName == t)
 			return next;
 		if (!Paths.exists("data/states/" + t + ".hx")) {
-			trace('[StateRedirect] script data/states/$t.hx nao encontrado, usando o state nativo');
+			trace('[StateRedirect] script data/states/$t.hx not found, using the native state');
 			return next;
 		}
 		return new ModState(t);

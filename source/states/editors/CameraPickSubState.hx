@@ -1,5 +1,7 @@
 package states.editors;
 
+import backend.Lang;
+
 import backend.StagePoint;
 import backend.Controls;
 import backend.Options;
@@ -163,8 +165,8 @@ class CameraPickSubState extends FlxSubState {
 
 	function apply():Void {
 		world.scroll.set(cx - world.width / 2, cy - world.height / 2);
-		info.text = "Arraste pra mirar  ·  " + (slot >= 0 ? "Offset X " + Math.round(cx - baseX) + "  Y " + Math.round(cy - baseY) : "X " + Math.round(cx) + "  Y " + Math.round(cy))
-			+ "  ·  Zoom " + (Math.round(world.zoom * 100) / 100) + " (só visualização)";
+		info.text = Lang.tr("Arraste pra mirar  ·  ", "Drag to aim  ·  ") + (slot >= 0 ? "Offset X " + Math.round(cx - baseX) + "  Y " + Math.round(cy - baseY) : "X " + Math.round(cx) + "  Y " + Math.round(cy))
+			+ "  ·  Zoom " + (Math.round(world.zoom * 100) / 100) + Lang.tr(" (só visualização)", " (preview only)");
 	}
 
 	override function update(elapsed:Float):Void {

@@ -29,14 +29,14 @@ class CrashHandler {
 		try {
 			Lib.current.loaderInfo.uncaughtErrorEvents.addEventListener(UncaughtErrorEvent.UNCAUGHT_ERROR, onUncaught);
 		} catch (e:Dynamic) {
-			trace("[CrashHandler] Nao foi possivel registrar o listener: " + Std.string(e));
+			trace("[CrashHandler] Could not register the listener: " + Std.string(e));
 		}
 
 		#if cpp
 		try {
 			untyped __global__.__hxcpp_set_critical_error_handler(onCritical);
 		} catch (e:Dynamic) {
-			trace("[CrashHandler] Nao foi possivel registrar o handler nativo: " + Std.string(e));
+			trace("[CrashHandler] Could not register the native handler: " + Std.string(e));
 		}
 		#end
 	}
@@ -87,9 +87,9 @@ class CrashHandler {
 		#end
 		seen.set(key, path);
 		if (path != "")
-			trace("[CrashHandler] Relatorio salvo em: " + path);
+			trace("[CrashHandler] Report saved to: " + path);
 		else
-			trace("[CrashHandler] Nao foi possivel salvar o relatorio.");
+			trace("[CrashHandler] Could not save the report.");
 
 		if (fatal)
 			showError(report, path);
@@ -304,7 +304,7 @@ class CrashHandler {
 			#end
 			root.addChild(overlay);
 		} catch (e:Dynamic) {
-			trace("[CrashHandler] Falha ao mostrar a tela de erro: " + Std.string(e));
+			trace("[CrashHandler] Failed to show the error screen: " + Std.string(e));
 		}
 	}
 }

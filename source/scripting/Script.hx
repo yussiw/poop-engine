@@ -116,7 +116,7 @@ class Script {
 			if (cls == null)
 				cls = getGlobals().get(short);
 			if (cls == null)
-				fail('import nao encontrado: $path (a classe precisa estar compilada na engine; veja Script.hx)');
+				fail('import not found: $path (the class must be compiled into the engine; see Script.hx)');
 			else
 				interp.variables.set(alias != null && alias != "" ? alias : short, cls);
 			return "";
@@ -228,7 +228,7 @@ class Script {
 			var p = StringTools.endsWith(path, ".hx") ? path : path + ".hx";
 			var code = Paths.getText(p);
 			if (code == null) {
-				self.fail('importScript: nao achei $p');
+				self.fail('importScript: not found $p');
 				return false;
 			}
 			return self.run(code);

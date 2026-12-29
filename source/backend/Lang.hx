@@ -28,6 +28,10 @@ class Lang {
 		return Std.string(v);
 	}
 
+	// texto curto direto no codigo (editores)
+	public static function tr(pt:String, en:String):String
+		return current == "pt-BR" ? pt : en;
+
 	public static function has(key:String):Bool
 		return Reflect.field(table, key) != null || Reflect.field(fallback, key) != null;
 

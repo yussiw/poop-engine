@@ -1,5 +1,7 @@
 package states.editors;
 
+import backend.Lang;
+
 import backend.CharData;
 import backend.Conductor;
 import backend.Controls;
@@ -70,7 +72,7 @@ typedef EdClip = {d:Float, lane:Int, sus:Float, ch:Int};
 class ChartEditorState extends FlxState {
 	public static var songId:String = "tutorial";
 	public static var isNew:Bool = false;
-	public static var newName:String = "Nova Musica";
+	public static var newName:String = "New Song";
 
 	static var rightTab:Int = 0;
 	static var diff:String = "normal";
@@ -299,9 +301,9 @@ class ChartEditorState extends FlxState {
 		var mod = Paths.currentMod();
 		var dir = (mod == "" ? "<seu mod>" : mod) + "/songs/" + songId + "/";
 		if (!hasInst)
-			setStatus("Sem Inst.ogg: usando a música do menu (102 BPM) só pra testar. Ponha Inst.ogg (e Voices.ogg) em mods/" + dir);
+			setStatus(Lang.tr("Sem Inst.ogg: usando a música do menu (102 BPM) só pra testar. Ponha Inst.ogg (e Voices.ogg) em mods/", "No Inst.ogg: using menu music (102 BPM) for testing. Put Inst.ogg (and Voices.ogg) in mods/") + dir);
 		else
-			setStatus("Pronto. Toque na grade pra pôr/tirar notas, arraste no vazio pra rolar.");
+			setStatus(Lang.tr("Pronto. Toque na grade pra pôr/tirar notas, arraste no vazio pra rolar.", "Ready. Tap the grid to add/remove notes, drag empty space to scroll."));
 	}
 
 	function loadChart():Void {
@@ -902,7 +904,7 @@ class ChartEditorState extends FlxState {
 
 		// aba SONG (toque no valor pra digitar)
 		var hw2 = RW - 64;
-		header(RX, 104, RW, "Nome da música:", EdTabs.SONG);
+		header(RX, 104, RW, Lang.tr("Nome da música:", "Song name:"), EdTabs.SONG);
 		nameBtn = mk(RX, 122, RW, 28, "", editName, 4, 13, EdTabs.SONG);
 		header(RX, 160, RW, "BPM:", EdTabs.SONG);
 		bpmBtn = triRow(178, EdTabs.SONG, function() changeBpm(-1), function() changeBpm(1));
@@ -959,8 +961,8 @@ class ChartEditorState extends FlxState {
 		var third = (RW - 16) / 3;
 		enableWhen(mk(RX, 440, third, 28, "Move ↑", function() evMove(-1), 0, 14, 2), hasEv);
 		enableWhen(mk(RX + third + 8, 440, third, 28, "Move ↓", function() evMove(1), 0, 14, 2), hasEv);
-		enableWhen(mk(RX + 2 * (third + 8), 440, third, 28, "Apagar", deleteEv, 2, 14, 2), hasEv);
-		label(RX, 474, RW, 11, C_MUTED, FlxTextAlign.LEFT, 2).text = "Faixas à direita: 1ª câmera, 2ª outros eventos.";
+		enableWhen(mk(RX + 2 * (third + 8), 440, third, 28, Lang.tr("Apagar", "Delete"), deleteEv, 2, 14, 2), hasEv);
+		label(RX, 474, RW, 11, C_MUTED, FlxTextAlign.LEFT, 2).text = Lang.tr("Faixas à direita: 1ª câmera, 2ª outros eventos.", "Right lanes: 1st camera, 2nd other events.");
 
 		label(RX, 104, RW, 11, C_MUTED, FlxTextAlign.LEFT, 3).text = "SLOT (color = note corner mark)";
 		slotSwatch = panel(RX + RW - 20, 103, 20, 12, 0xFFFFFFFF);
@@ -1069,7 +1071,7 @@ class ChartEditorState extends FlxState {
 		var sec = curSection();
 		var mod = Paths.currentMod();
 		titleTxt.text = shortName(songName, 30) + (dirty ? "  ●" : "");
-		modTxt.text = mod == "" ? "Sem mod (não dá pra salvar)" : "";
+		modTxt.text = mod == "" ? Lang.tr("Sem mod (não dá pra salvar)", "No mod (can't save)") : "";
 		timeTxt.text = fmtTime(curT) + " / " + fmtTime(songLenMs);
 		infoTxt.text = "Step  " + Math.floor(curStep()) + "\nBeat  " + Math.floor(curStep() / 4) + "\nSection  " + (sec + 1) + "\nBPM  " + (Math.round(bpm * 100) / 100) + "\nNotes  " + notes.length
 			+ (sel.length > 0 ? "\nSelected  " + sel.length : "");
@@ -1104,7 +1106,7 @@ class ChartEditorState extends FlxState {
 			if (SongEvents.isCam(e.name) == camTab)
 				total++;
 		var file = camTab ? "camera.json" : "events.json";
-		evInfoTxt.text = (selEv == null ? "Nenhum evento selecionado." : "Step " + (Math.round(selEv.step * 100) / 100) + "  ·  " + (ed != null ? ed.label : selEv.name))
+		evInfoTxt.text = (selEv == null ? Lang.tr("Nenhum evento selecionado.", "No event selected.") : "Step " + (Math.round(selEv.step * 100) / 100) + "  ·  " + (ed != null ? ed.label : selEv.name))
 			+ "\n" + file + ": " + total;
 		EditorTheme.setText(evTypeBtn.ui, selEv == null ? "—" : (ed != null ? ed.label : selEv.name));
 		for (i in 0...evRows.length) {
@@ -1112,7 +1114,7 @@ class ChartEditorState extends FlxState {
 			var val = "—";
 			if (f != null) {
 				var v:Dynamic = selEv.p[i];
-				val = f.label + ": " + (v == null ? "—" : f.kind == 3 ? (v == true || v == "true" ? "sim" : "não") : Std.string(v));
+				val = f.label + ": " + (v == null ? "—" : f.kind == 3 ? (v == true || v == "true" ? Lang.tr("sim", "yes") : Lang.tr("não", "no")) : Std.string(v));
 			}
 			EditorTheme.setText(evRows[i].ui, val);
 			evRows[i].act = true;
@@ -1177,7 +1179,7 @@ class ChartEditorState extends FlxState {
 	}
 	function undo():Void {
 		if (undoS.length == 0) {
-			setStatus("Nada pra desfazer.");
+			setStatus(Lang.tr("Nada pra desfazer.", "Nothing to undo."));
 			return;
 		}
 		redoS.push(snapshot());
@@ -1187,7 +1189,7 @@ class ChartEditorState extends FlxState {
 
 	function redo():Void {
 		if (redoS.length == 0) {
-			setStatus("Nada pra refazer.");
+			setStatus(Lang.tr("Nada pra refazer.", "Nothing to redo."));
 			return;
 		}
 		undoS.push(snapshot());
@@ -1215,7 +1217,7 @@ class ChartEditorState extends FlxState {
 
 	function setTool(t:Int):Void {
 		tool = t;
-		setStatus(t == 0 ? "Nota: toque põe/tira nota. Arraste uma nota pra baixo = sustain." : (t == 1 ? "Seleção: toque numa nota pra marcar/desmarcar." : "Caixa: arraste um retângulo pra selecionar notas."));
+		setStatus(t == 0 ? Lang.tr("Nota: toque põe/tira nota. Arraste uma nota pra baixo = sustain.", "Note: tap to add/remove. Drag a note down = sustain.") : (t == 1 ? Lang.tr("Seleção: toque numa nota pra marcar/desmarcar.", "Select: tap a note to mark/unmark.") : Lang.tr("Caixa: arraste um retângulo pra selecionar notas.", "Box: drag a rectangle to select notes.")));
 	}
 
 	function changeQuant(d:Int):Void {
@@ -1243,21 +1245,21 @@ class ChartEditorState extends FlxState {
 		rebuildSegs();
 		curT = msOfStep(st);
 		markDirty();
-		setStatus("BPM mudou: as notas continuam nos mesmos steps (o tempo em ms muda).");
+		setStatus(Lang.tr("BPM mudou: as notas continuam nos mesmos steps (o tempo em ms muda).", "BPM changed: notes stay on the same steps (ms timing changes)."));
 	}
 
 	function askNumber(label:String, cur:Float, min:Float, max:Float, apply:Float->Void):Void {
 		prompt.open(label, Std.string(cur), function(text) {
 			var v = Std.parseFloat(StringTools.replace(text, ",", "."));
 			if (Math.isNaN(v))
-				setStatus("\"" + text + "\" não é um número.", true);
+				setStatus("\"" + text + Lang.tr("\" não é um número.", "\" is not a number."), true);
 			else
 				apply(Math.max(min, Math.min(max, v)));
 		});
 	}
 
 	function editName():Void {
-		prompt.open("Nome da música", songName, function(text) {
+		prompt.open(Lang.tr("Nome da música", "Song name"), songName, function(text) {
 			if (text == "" || text == songName)
 				return;
 			songName = text;
@@ -1287,9 +1289,9 @@ class ChartEditorState extends FlxState {
 	}
 
 	function editChar():Void {
-		prompt.open("ID do personagem", slots[selSlot].id, function(text) {
+		prompt.open(Lang.tr("ID do personagem", "Character ID"), slots[selSlot].id, function(text) {
 			if (EventDefs.charIds().indexOf(text) < 0) {
-				setStatus("Personagem \"" + text + "\" não existe.", true);
+				setStatus(Lang.tr("Personagem \"", "Character \"") + text + Lang.tr("\" não existe.", "\" does not exist."), true);
 				return;
 			}
 			pushUndo();
@@ -1335,7 +1337,7 @@ class ChartEditorState extends FlxState {
 
 	function nextDiff():Void {
 		if (dirty) {
-			setStatus("Salve antes de trocar de dificuldade.", true);
+			setStatus(Lang.tr("Salve antes de trocar de dificuldade.", "Save before changing difficulty."), true);
 			return;
 		}
 		var diffs = Song.difficulties(songId);
@@ -1360,7 +1362,7 @@ class ChartEditorState extends FlxState {
 		ensureSection(sec);
 		must[sec] = !must[sec];
 		markDirty();
-		setStatus("Câmera da seção " + (sec + 1) + ": " + (must[sec] ? "jogador" : "oponente") + " (as notas não mudam de lado).");
+		setStatus(Lang.tr("Câmera da seção ", "Camera of section ") + (sec + 1) + ": " + (must[sec] ? Lang.tr("jogador", "player") : Lang.tr("oponente", "opponent")) + Lang.tr(" (as notas não mudam de lado).", " (notes don't change sides)."));
 	}
 	function inSection(n:EdNote, sec:Int):Bool
 		return n.step >= sec * STEPS - 0.01 && n.step < (sec + 1) * STEPS - 0.01;
@@ -1375,13 +1377,13 @@ class ChartEditorState extends FlxState {
 		notes = keep;
 		sel = [];
 		markDirty();
-		setStatus("Seção " + (sec + 1) + " limpa.");
+		setStatus(Lang.tr("Seção ", "Section ") + (sec + 1) + Lang.tr(" limpa.", " cleared."));
 	}
 
 	function copyPrev():Void {
 		var sec = curSection();
 		if (sec == 0) {
-			setStatus("Não tem seção anterior.");
+			setStatus(Lang.tr("Não tem seção anterior.", "There is no previous section."));
 			return;
 		}
 		pushUndo();
@@ -1399,7 +1401,7 @@ class ChartEditorState extends FlxState {
 		must[sec] = must[sec - 1];
 		sel = [];
 		markDirty();
-		setStatus("Copiado da seção anterior.");
+		setStatus(Lang.tr("Copiado da seção anterior.", "Copied from the previous section."));
 	}
 
 	function noteAtTap(lane:Int, rawStep:Float):EdNote {
@@ -1448,7 +1450,7 @@ class ChartEditorState extends FlxState {
 			if (inSection(n, sec))
 				sel.push(n);
 		needRedraw = true;
-		setStatus(sel.length + " notas selecionadas (seção " + (sec + 1) + ").");
+		setStatus(sel.length + Lang.tr(" notas selecionadas (seção ", " notes selected (section ") + (sec + 1) + ").");
 	}
 
 	function copySel():Void {
@@ -1462,7 +1464,7 @@ class ChartEditorState extends FlxState {
 		clip = [];
 		for (n in sel)
 			clip.push({d: n.step - m, lane: n.lane, sus: n.sus, ch: n.ch});
-		setStatus(clip.length + " notas copiadas. Role até o destino e toque em Colar.");
+		setStatus(clip.length + Lang.tr(" notas copiadas. Role até o destino e toque em Colar.", " notes copied. Scroll to the target and tap Paste."));
 	}
 	function pasteSel():Void {
 		if (clip.length == 0) {
@@ -1478,7 +1480,7 @@ class ChartEditorState extends FlxState {
 			sel.push(n);
 		}
 		markDirty();
-		setStatus(clip.length + " notas coladas no step " + Math.round(base) + ".");
+		setStatus(clip.length + Lang.tr(" notas coladas no step ", " notes pasted at step ") + Math.round(base) + ".");
 	}
 
 	function deleteSel():Void {
@@ -1489,19 +1491,19 @@ class ChartEditorState extends FlxState {
 		pushUndo();
 		for (n in sel)
 			notes.remove(n);
-		setStatus(sel.length + " notas apagadas.");
+		setStatus(sel.length + Lang.tr(" notas apagadas.", " notes deleted."));
 		sel = [];
 		markDirty();
 	}
 
 	function moveSel(dStep:Float, dLane:Int):Void {
 		if (sel.length == 0) {
-			setStatus("Selecione notas primeiro (ferramenta Seleção ou Caixa).");
+			setStatus(Lang.tr("Selecione notas primeiro (ferramenta Seleção ou Caixa).", "Select notes first (Select or Box tool)."));
 			return;
 		}
 		for (n in sel)
 			if (n.step + dStep < -0.001 || n.lane + dLane < 0 || n.lane + dLane > 7) {
-				setStatus("Não dá pra mover mais nessa direção.");
+				setStatus(Lang.tr("Não dá pra mover mais nessa direção.", "Can't move further that way."));
 				return;
 			}
 		pushUndo();
@@ -1686,7 +1688,7 @@ class ChartEditorState extends FlxState {
 				sel.push(n);
 		}
 		needRedraw = true;
-		setStatus(sel.length + " notas selecionadas.");
+		setStatus(sel.length + Lang.tr(" notas selecionadas.", " notes selected."));
 	}
 	function tapGrid(x:Float, y:Float):Void {
 		var rawStep = stepOfY(y);
@@ -1794,7 +1796,7 @@ class ChartEditorState extends FlxState {
 		});
 		selEv = e;
 		setRightTab(camera ? EdTabs.CAMERA : EdTabs.EVENTS);
-		setStatus("Evento \"" + d.label + "\" criado no passo " + (Math.round(e.step * 100) / 100) + ".");
+		setStatus(Lang.tr("Evento \"", "Event \"") + d.label + Lang.tr("\" criado no passo ", "\" created at step ") + (Math.round(e.step * 100) / 100) + ".");
 	}
 
 	function deleteEv():Void {
@@ -1805,7 +1807,7 @@ class ChartEditorState extends FlxState {
 			events.remove(e);
 		});
 		selEv = null;
-		setStatus("Evento apagado.");
+		setStatus(Lang.tr("Evento apagado.", "Event deleted."));
 	}
 
 	function evCycleType(dir:Int):Void {
@@ -1890,7 +1892,7 @@ class ChartEditorState extends FlxState {
 
 	function evNav(dir:Int):Void {
 		if (events.length == 0) {
-			setStatus("Ainda não há eventos.");
+			setStatus(Lang.tr("Ainda não há eventos.", "No events yet."));
 			return;
 		}
 		var cs = curStep();
@@ -1912,7 +1914,7 @@ class ChartEditorState extends FlxState {
 					tgt = e;
 			}
 		if (tgt == null) {
-			setStatus("Não há mais eventos nessa direção.");
+			setStatus(Lang.tr("Não há mais eventos nessa direção.", "No more events that way."));
 			return;
 		}
 		selEv = tgt;
@@ -1995,7 +1997,7 @@ class ChartEditorState extends FlxState {
 		slots.push({id: ids.indexOf("bf") >= 0 ? "bf" : (ids.length > 0 ? ids[0] : "bf"), dx: dx, dy: 0});
 		selSlot = slots.length - 1;
 		markDirty();
-		setStatus("Slot adicionado. Troque o personagem e atribua notas a ele.");
+		setStatus(Lang.tr("Slot adicionado. Troque o personagem e atribua notas a ele.", "Slot added. Change the character and assign notes to it."));
 	}
 
 	function castRemove():Void {
@@ -2032,14 +2034,14 @@ class ChartEditorState extends FlxState {
 
 	function assignNotes(list:Array<EdNote>, ch:Int):Void {
 		if (list.length == 0) {
-			setStatus("Nenhuma nota para atribuir.");
+			setStatus(Lang.tr("Nenhuma nota para atribuir.", "No notes to assign."));
 			return;
 		}
 		pushUndo();
 		for (n in list)
 			n.ch = ch;
 		markDirty();
-		setStatus(list.length + " notas -> " + (ch < 0 ? "cantor padrão do lado" : slotName(ch)) + ".");
+		setStatus(list.length + Lang.tr(" notas -> ", " notes -> ") + (ch < 0 ? Lang.tr("cantor padrão do lado", "side's default singer") : slotName(ch)) + ".");
 	}
 
 	function togglePlay():Void {
@@ -2050,7 +2052,7 @@ class ChartEditorState extends FlxState {
 	}
 	function startPlay():Void {
 		if (curT >= songLenMs - 100) {
-			setStatus("Fim da música: volte ao início ou role pra trás.");
+			setStatus(Lang.tr("Fim da música: volte ao início ou role pra trás.", "End of song: go to the start or scroll back."));
 			return;
 		}
 		applyVolumes();
@@ -2099,7 +2101,7 @@ class ChartEditorState extends FlxState {
 		#if sys
 		var mod = Paths.currentMod();
 		if (mod == "" || !Paths.externalReady) {
-			setStatus("Escolha um MOD antes de salvar (menu principal: deslize pra esquerda). A base não é alterada.", true);
+			setStatus(Lang.tr("Escolha um MOD antes de salvar (menu principal: deslize pra esquerda). A base não é alterada.", "Choose a MOD before saving (main menu: swipe left). Base files are not changed."), true);
 			return false;
 		}
 		try {
@@ -2168,7 +2170,7 @@ class ChartEditorState extends FlxState {
 
 			var dir = Paths.modsDir() + mod + "/songs/" + songId + "/";
 			if (!Paths.ensureDir(dir))
-				throw "não consegui criar " + dir;
+				throw "could not create " + dir;
 			var camOut:Array<Dynamic> = [];
 			var evOut:Array<Dynamic> = [];
 			for (ev in events) {
@@ -2184,7 +2186,7 @@ class ChartEditorState extends FlxState {
 			if (Song.isNew(songId)) {
 				dir += "charts/";
 				if (!Paths.ensureDir(dir))
-					throw "não consegui criar " + dir;
+					throw "could not create " + dir;
 				file = diff + ".json";
 				var meta:Dynamic = Song.meta(songId);
 				if (meta != null) {
@@ -2198,10 +2200,10 @@ class ChartEditorState extends FlxState {
 			addToSongList(mod);
 			dirty = false;
 			isNew = false;
-			setStatus("Salvo! " + notes.length + " notas em " + dir + file);
+			setStatus(Lang.tr("Salvo! ", "Saved! ") + notes.length + Lang.tr(" notas em ", " notes in ") + dir + file);
 			return true;
 		} catch (e:Dynamic) {
-			setStatus("ERRO ao salvar: " + Std.string(e), true);
+			setStatus(Lang.tr("ERRO ao salvar: ", "ERROR while saving: ") + Std.string(e), true);
 			return false;
 		}
 		#else
@@ -2249,7 +2251,7 @@ class ChartEditorState extends FlxState {
 	function leave():Void {
 		if (dirty && !exitArmed) {
 			exitArmed = true;
-			setStatus("ALTERAÇÕES NÃO SALVAS! Toque em voltar (←) de novo pra sair sem salvar.", true);
+			setStatus(Lang.tr("ALTERAÇÕES NÃO SALVAS! Toque em voltar (←) de novo pra sair sem salvar.", "UNSAVED CHANGES! Tap back (←) again to leave without saving."), true);
 			return;
 		}
 		inst.stop();

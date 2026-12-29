@@ -1,5 +1,7 @@
 package states.editors;
 
+import backend.Lang;
+
 import ui.EditorTheme;
 import backend.Controls;
 import backend.Options;
@@ -46,7 +48,7 @@ class HScriptPickState extends FlxState {
 		for (i in 0...names.length) {
 			var a = new Alphabet(0, 70 * i + 30, names[i]);
 			if (a.members.length == 0)
-				a = new Alphabet(0, 70 * i + 30, "musica " + i);
+				a = new Alphabet(0, 70 * i + 30, Lang.tr("musica ", "song ") + i);
 			a.isMenuItem = true;
 			a.targetY = i;
 			grp.add(a);
@@ -61,9 +63,9 @@ class HScriptPickState extends FlxState {
 		var hint = new FlxText(16, 0, FlxG.width - 32, "", 16);
 		hint.setFormat(flixel.system.FlxAssets.FONT_DEFAULT, 16, mod == "" ? 0xFFFFE066 : FlxColor.WHITE, FlxTextAlign.LEFT);
 		hint.antialiasing = false;
-		hint.text = (names.length == 0 ? "Nenhuma musica encontrada.\n" : "")
-			+ (mod == "" ? "Atencao: nenhum mod ativo, entao nao da pra salvar. Escolha um mod no menu principal (deslize pra esquerda).\n" : "")
-			+ "Cima/baixo: escolher | Toque no selecionado: abrir | Direita: voltar";
+		hint.text = (names.length == 0 ? Lang.tr("Nenhuma musica encontrada.\n", "No songs found.\n") : "")
+			+ (mod == "" ? Lang.tr("Atencao: nenhum mod ativo, entao nao da pra salvar. Escolha um mod no menu principal (deslize pra esquerda).\n", "No active mod, so you can't save. Choose a mod in the main menu (swipe left).\n") : "")
+			+ Lang.tr("Cima/baixo: escolher | Toque no selecionado: abrir | Direita: voltar", "Up/down: choose | Tap selected: open | Right: back");
 		hint.y = FlxG.height - hint.height - 6;
 		add(hint);
 

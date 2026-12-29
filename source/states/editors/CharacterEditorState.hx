@@ -1,5 +1,7 @@
 package states.editors;
 
+import backend.Lang;
+
 import backend.CharData;
 import backend.Options;
 import backend.Paths;
@@ -166,7 +168,7 @@ class CharacterEditorState extends FlxState {
 		ui.setTab(1, 0);
 
 		loadChar(Std.int(Math.max(0, ids.indexOf("bf"))));
-		setStatus("Arraste o personagem na tela ou use os botoes para ajustar o offset. No PC: setas, Q/E.");
+		setStatus(Lang.tr("Arraste o personagem na tela ou use os botoes para ajustar o offset. No PC: setas, Q/E.", "Drag the character or use the buttons to adjust the offset. On PC: arrows, Q/E."));
 	}
 
 	function curAnim():Dynamic {
@@ -180,7 +182,7 @@ class CharacterEditorState extends FlxState {
 	function loadChar(i:Int):Void {
 		if (dirty && !armed) {
 			armed = true;
-			setStatus("ALTERACOES NAO SALVAS neste personagem! Toque de novo para descartar.", true);
+			setStatus(Lang.tr("ALTERACOES NAO SALVAS neste personagem! Toque de novo para descartar.", "UNSAVED CHANGES on this character! Tap again to discard."), true);
 			return;
 		}
 		ci = ((i % ids.length) + ids.length) % ids.length;
@@ -246,7 +248,7 @@ class CharacterEditorState extends FlxState {
 			}
 			prefixes.sort(function(a, b) return a < b ? -1 : (a > b ? 1 : 0));
 		} else
-			setStatus("Atlas nao encontrado: " + data.image, true);
+			setStatus(Lang.tr("Atlas nao encontrado: ", "Atlas not found: ") + data.image, true);
 		ch.antialiasing = Options.antialiasing;
 		scene.add(ch);
 		rebuildAnims();
@@ -358,11 +360,11 @@ class CharacterEditorState extends FlxState {
 	}
 
 	function deleteHint():Void
-		setStatus("Para apagar um personagem, remova data/characters/" + ids[ci] + ".json do seu mod.");
+		setStatus(Lang.tr("Para apagar um personagem, remova data/characters/", "To delete a character, remove data/characters/") + ids[ci] + Lang.tr(".json do seu mod.", ".json from your mod."));
 
 	function newCharForm():Void {
 		if (dirty) {
-			setStatus("Salve o personagem atual antes de criar outro.", true);
+			setStatus(Lang.tr("Salve o personagem atual antes de criar outro.", "Save the current character before creating another."), true);
 			return;
 		}
 		openSubState(new FormSubState(["Character id", "Image (inside images/)", "Icon"], ["", "characters/", "face"], function(v) {
@@ -411,7 +413,7 @@ class CharacterEditorState extends FlxState {
 	function animForm(isNew:Bool):Void {
 		var a:Dynamic = isNew ? {name: "", prefix: prefixes.length > 0 ? prefixes[0] : "", fps: 24, offsets: [0, 0]} : curAnim();
 		if (a == null) {
-			setStatus("Crie uma animacao primeiro.", true);
+			setStatus(Lang.tr("Crie uma animacao primeiro.", "Create an animation first."), true);
 			return;
 		}
 		var o:Array<Float> = a.offsets != null ? a.offsets : [0, 0];
@@ -503,21 +505,21 @@ class CharacterEditorState extends FlxState {
 		#if sys
 		var mod = Paths.currentMod();
 		if (mod == "" || !Paths.externalReady) {
-			setStatus("Escolha um MOD antes de salvar (menu principal: deslize pra esquerda). A base nao e alterada.", true);
+			setStatus(Lang.tr("Escolha um MOD antes de salvar (menu principal: deslize pra esquerda). A base nao e alterada.", "Choose a MOD before saving (main menu: swipe left). Base files are not changed."), true);
 			return false;
 		}
 		try {
 			var dir = Paths.modsDir() + mod + "/data/characters/";
 			if (!Paths.ensureDir(dir))
-				throw "nao consegui criar " + dir;
+				throw "could not create " + dir;
 			File.saveContent(dir + ids[ci] + ".json", Json.stringify(data, null, " "));
 			dirty = false;
 			armed = false;
 			refresh();
-			setStatus("Salvo! " + dir + ids[ci] + ".json");
+			setStatus(Lang.tr("Salvo! ", "Saved! ") + dir + ids[ci] + ".json");
 			return true;
 		} catch (e:Dynamic) {
-			setStatus("ERRO ao salvar: " + Std.string(e), true);
+			setStatus(Lang.tr("ERRO ao salvar: ", "ERROR while saving: ") + Std.string(e), true);
 			return false;
 		}
 		#else
@@ -530,7 +532,7 @@ class CharacterEditorState extends FlxState {
 			return;
 		if (dirty && !armed) {
 			armed = true;
-			setStatus("ALTERACOES NAO SALVAS! Toque em Voltar de novo pra sair sem salvar.", true);
+			setStatus(Lang.tr("ALTERACOES NAO SALVAS! Toque em Voltar de novo pra sair sem salvar.", "UNSAVED CHANGES! Tap Back again to leave without saving."), true);
 			return;
 		}
 		leaving = true;

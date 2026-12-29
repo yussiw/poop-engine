@@ -57,7 +57,7 @@ class Paths {
 		try {
 			diag += "sdk=" + extension.androidtools.os.Build.VERSION.SDK_INT + " todosArquivos=" + extension.androidtools.os.Environment.isExternalStorageManager() + "\n";
 		} catch (e:Dynamic) {
-			diag += "androidtools erro: " + Std.string(e).substr(0, 60) + "\n";
+			diag += "androidtools error: " + Std.string(e).substr(0, 60) + "\n";
 		}
 	}
 	#end
@@ -120,8 +120,8 @@ class Paths {
 			FileSystem.createDirectory(dir);
 			return FileSystem.exists(dir);
 		} catch (e:Dynamic) {
-			diag += "mkdir erro: " + Std.string(e).substr(0, 60) + "\n";
-			trace('[Paths] nao consegui criar $dir: $e');
+			diag += "mkdir error: " + Std.string(e).substr(0, 60) + "\n";
+			trace('[Paths] could not create $dir: $e');
 			return false;
 		}
 	}
@@ -462,7 +462,7 @@ class Paths {
 		if (bmd == null && Assets.exists(asset(id)))
 			bmd = Assets.getBitmapData(asset(id));
 		if (bmd == null) {
-			trace('Imagem nao encontrada: $id');
+			trace('Image not found: $id');
 			return null;
 		}
 		g = FlxG.bitmap.add(bmd, false, id);
@@ -498,7 +498,7 @@ class Paths {
 		var g = image(key);
 		var xml = getText("images/" + key + ".xml");
 		if (g == null || xml == null) {
-			trace('Atlas nao encontrado: $key');
+			trace('Atlas not found: $key');
 			return null;
 		}
 		var f = FlxAtlasFrames.fromSparrow(g, xml);
@@ -520,7 +520,7 @@ class Paths {
 		var base = "images/" + key;
 		var anim = getText(base + "/Animation.json");
 		if (anim == null) {
-			trace('Atlas Animate nao encontrado: $key');
+			trace('Animate atlas not found: $key');
 			return null;
 		}
 		var maps:Array<SpritemapInput> = [];

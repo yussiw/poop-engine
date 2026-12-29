@@ -55,7 +55,7 @@ class Shaders {
 	public static function load(name:String):FlxRuntimeShader {
 		var s = source(name);
 		if (s == null) {
-			trace('[Shaders] nao achei shaders/$name.frag');
+			trace('[Shaders] not found: shaders/$name.frag');
 			return null;
 		}
 		try {

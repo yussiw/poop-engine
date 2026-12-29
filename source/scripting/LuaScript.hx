@@ -158,7 +158,7 @@ class LuaScript extends Script {
 			o = Std.isOfType(o, Array) ? (o : Array<Dynamic>)[Std.parseInt(p)] : Reflect.getProperty(o, p);
 		}
 		if (o == null)
-			throw 'objeto nao encontrado: $path';
+			throw 'object not found: $path';
 		return o;
 	}
 

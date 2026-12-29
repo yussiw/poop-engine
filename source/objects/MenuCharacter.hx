@@ -28,7 +28,7 @@ class MenuCharacter extends FlxSprite {
 		}
 		var d:Dynamic = Paths.json('data/storymenu/menucharacters/$character.json');
 		if (d == null) {
-			trace('MenuCharacter nao encontrado: $character');
+			trace('MenuCharacter not found: $character');
 			visible = false;
 			return;
 		}

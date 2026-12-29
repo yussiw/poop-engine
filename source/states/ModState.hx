@@ -54,7 +54,7 @@ class ModState extends FlxState {
 		scripts = new StateScript(this, stateName, ["data" => data]);
 		if (scripts.scripts.length == 0) {
 			missing = true;
-			trace('[ModState] script nao encontrado: data/states/$stateName.hx');
+			trace('[ModState] script not found: data/states/$stateName.hx');
 			var t = new FlxText(0, 0, FlxG.width - 80, Lang.get("modstate.missing", "State not found. Tap or press back.") + '\n\ndata/states/$stateName.hx', 32);
 			t.setFormat(Paths.font("vcr.ttf"), 32, FlxColor.WHITE, FlxTextAlign.CENTER);
 			t.screenCenter();
