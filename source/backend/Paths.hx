@@ -386,6 +386,15 @@ class Paths {
 		return out;
 	}
 
+	/** Video em videos/<nome>.mp4: caminho (mod) ou bytes (dentro do app). */
+	public static function video(name:String):Dynamic {
+		var key = 'videos/$name.mp4';
+		var m = modPath(key);
+		if (m != null)
+			return m;
+		return Assets.exists(asset(key)) ? Assets.getBytes(asset(key)) : null;
+	}
+
 	static inline function asset(key:String):String
 		return "assets/" + key;
 

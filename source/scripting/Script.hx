@@ -199,6 +199,8 @@ class Script {
 			var s = Paths.sfx(n);
 			return s == null ? null : FlxG.sound.play(s, vol);
 		});
+		v.set("playVideo", function(n:String) if (Std.isOfType(o, states.PlayState)) (o : states.PlayState).playVideo(n));
+		v.set("setNoteSkin", function(skin:String, ?who:String) if (Std.isOfType(o, states.PlayState)) (o : states.PlayState).setNoteSkin(skin, who));
 		v.set("playMusic", function(n:String, vol:Float) {
 			var m = Paths.music(n);
 			if (m != null)

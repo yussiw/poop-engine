@@ -55,6 +55,9 @@ class Options {
 		register({id: "splashes", category: "gameplay", type: "bool", def: true});
 		register({id: "camZooming", category: "gameplay", type: "bool", def: true});
 		register({id: "scrollSpeed", category: "gameplay", type: "choice", def: "chart", choices: ["chart", "1", "1.5", "2", "2.5", "3"]});
+		register({id: "songOffset", category: "gameplay", type: "int", def: 0, min: -500, max: 500, step: 5, suffix: " ms"});
+		register({id: "botplay", category: "gameplay", type: "bool", def: false});
+		register({id: "practice", category: "gameplay", type: "bool", def: false});
 		register({id: "showScore", category: "gameplay", type: "bool", def: true});
 		register({id: "antialiasing", category: "graphics", type: "bool", def: true});
 		register({id: "lowQuality", category: "graphics", type: "bool", def: false});

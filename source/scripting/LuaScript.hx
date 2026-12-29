@@ -226,6 +226,14 @@ class LuaScript extends Script {
 			helper("playSound", [a[0], a[1] == null ? 1 : a[1]]);
 			return null;
 		});
+		def("playVideo", function(a) {
+			helper("playVideo", [a[0]]);
+			return null;
+		});
+		def("setNoteSkin", function(a) {
+			helper("setNoteSkin", [a[0], a[1]]);
+			return null;
+		});
 		def("playAnim", function(a) {
 			var o:Dynamic = find(a[0]);
 			if (Std.isOfType(o, Character))

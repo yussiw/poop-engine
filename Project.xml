@@ -41,6 +41,8 @@
 	<haxelib name="hscript" />
 	<haxelib name="polymod" />
 	<haxelib name="hxluajit" if="cpp" />
+	<haxelib name="hxvlc" if="cpp" />
+	<haxedef name="VIDEO_ALLOWED" if="cpp" />
 	<haxedef name="LUA_ALLOWED" if="cpp" />
 	<haxelib name="extension-androidtools" if="android" />
 

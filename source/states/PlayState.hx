@@ -35,7 +35,7 @@ import flixel.util.FlxTimer;
 import flixel.ui.FlxBar;
 import flixel.util.FlxColor;
 
-typedef NoteData = {t:Float, d:Int, sus:Float, p:Bool, ch:Int};
+typedef NoteData = {t:Float, d:Int, sus:Float, p:Bool, ch:Int, ?kind:String};
 
 @:keep
 class PlayState extends FlxState {
@@ -86,7 +86,7 @@ class PlayState extends FlxState {
 	var covers:Array<FlxSprite> = [];
 	var coverOn:Array<Bool> = [for (i in 0...8) false];
 	// notas usadas, separadas por pista e por ter hold ou nao
-	var notePool:Array<Array<Note>> = [for (i in 0...8) []];
+	var notePool:Array<Array<Note>> = [for (i in 0...16) []];
 	var hitbox:Array<FlxSprite> = [];
 	var camTop:FlxCamera;
 
@@ -111,6 +111,15 @@ class PlayState extends FlxState {
 	var bpmTime:Float = 0;
 	var zoomTw:FlxTween;
 	var started:Bool = false;
+	// atraso do audio em ms (positivo = o som chega depois)
+	var offset:Float = 0;
+	var botplay:Bool = false;
+	var practice:Bool = false;
+	var cutscene:Cutscene;
+	var playerSkin:String = "default";
+	var oppSkin:String = "default";
+	// pra cutscene nao repetir ao reiniciar a mesma musica
+	static var cutsceneSeen:String = null;
 	var dead:Bool = false;
 	var lastTime:Float = -1;
 	var curStep:Int = -9999;
@@ -121,6 +130,11 @@ class PlayState extends FlxState {
 		super.create();
 		instance = this;
 		downscroll = Options.downscroll;
+		offset = Std.parseFloat(Std.string(Options.get("songOffset")));
+		if (Math.isNaN(offset))
+			offset = 0;
+		botplay = Options.get("botplay") == true;
+		practice = Options.get("practice") == true;
 		if (FlxG.sound.music != null)
 			FlxG.sound.music.stop();
 		var diffs = Song.difficulties(songId);
@@ -229,7 +243,9 @@ class PlayState extends FlxState {
 			var sy:Float = downscroll ? FlxG.height - (v ? 174 : 150) : (v ? 24 : 50);
 			var sx:Float = v ? 48 : 50;
 			var oppStrum = new Strum(sx + Note.WIDTH * i, sy, i);
+			oppStrum.setSkin(oppSkin);
 			var plrStrum = new Strum(sx + Note.WIDTH * i + FlxG.width / 2, sy, i);
+			plrStrum.setSkin(playerSkin);
 			var slide:Float = downscroll ? -10 : 10;
 			for (strum in [oppStrum, plrStrum]) {
 				strum.cameras = [camHUD];
@@ -288,6 +304,54 @@ class PlayState extends FlxState {
 		popups = new FlxTypedGroup<FlxSprite>();
 		popups.cameras = [camHUD];
 		add(popups);
+
+		if (cutsceneSeen != songId) {
+			cutscene = Cutscene.load(songId, this);
+			if (cutscene != null)
+				camHUD.visible = false;
+		}
+	}
+
+	/** Toca videos/<nome>.mp4 pausando o jogo. Toque ou Enter pula. */
+	public function playVideo(name:String):Void {
+		#if VIDEO_ALLOWED
+		var src:Dynamic = Paths.video(name);
+		if (src == null) {
+			trace('Video nao encontrado: $name');
+			return;
+		}
+		openSubState(new VideoSubState(src));
+		#end
+	}
+
+	/** who: "bf"/"player", "dad"/"opponent" ou nada (os dois). */
+	public function setNoteSkin(skin:String, ?who:String):Void {
+		if (Paths.sparrow("game/notes/" + skin) == null)
+			return;
+		if (who == null || who == "bf" || who == "player") {
+			playerSkin = skin;
+			for (s in playerStrums)
+				s.setSkin(skin);
+		}
+		if (who == null || who == "dad" || who == "opponent") {
+			oppSkin = skin;
+			for (s in oppStrums)
+				s.setSkin(skin);
+		}
+		if (notes != null)
+			for (n in notes.members)
+				if (n != null && n.alive)
+					n.setSkin(n.mustPress ? playerSkin : oppSkin);
+	}
+
+	public function cutsceneCamera(target:String):Void {
+		var p = focusPoint(target == "dad" ? 0 : (target == "bf" ? 1 : -1));
+		camFollow.setPosition(p[0], p[1]);
+	}
+
+	public function cutsceneAnim(target:String, name:String):Void {
+		var c = target == "bf" ? bf : dad;
+		c.playAnim(name);
 	}
 
 	// Carrega antes da musica o que antes travava no primeiro uso.
@@ -426,7 +490,7 @@ class PlayState extends FlxState {
 				var sus:Float = n[2] != null ? n[2] : 0;
 				var na:Array<Dynamic> = n;
 				var chv:Int = (na.length > 3 && na[3] != null) ? Std.int(na[3]) : -1;
-				unspawn.push({t: n[0], d: d % 4, sus: sus > 0 ? sus : 0, p: d < 4 ? must : !must, ch: chv});
+				unspawn.push({t: n[0], d: d % 4, sus: sus > 0 ? sus : 0, p: d < 4 ? must : !must, ch: chv, kind: na.length > 4 ? Std.string(na[4]) : ""});
 			}
 		}
 		unspawn.sort(function(a, b) return Std.int(a.t - b.t));
@@ -583,7 +647,7 @@ class PlayState extends FlxState {
 
 	function startSong():Void {
 		started = true;
-		Conductor.songPosition = 0;
+		Conductor.songPosition = -offset;
 		inst.play();
 		if (voices != null)
 			voices.play();
@@ -602,17 +666,22 @@ class PlayState extends FlxState {
 				songId = storyPlaylist[0];
 				TransitionSubState.go(new PlayState());
 			} else {
-				Highscore.save("week-" + storyWeek + "-" + difficulty, campaignScore);
+				if (!botplay && !practice)
+					Highscore.save("week-" + storyWeek + "-" + difficulty, campaignScore);
 				TransitionSubState.go(new StoryMenuState());
 			}
 			return;
 		}
-		Highscore.save(Song.scoreId(songId, difficulty), score);
+		if (!botplay && !practice)
+			Highscore.save(Song.scoreId(songId, difficulty), score);
 		TransitionSubState.go(new FreeplayState());
 	}
 
 	override function openSubState(s:flixel.FlxSubState):Void {
-		callScript(dead ? "onGameOver" : "onPause");
+		#if VIDEO_ALLOWED
+		if (!Std.isOfType(s, VideoSubState))
+		#end
+			callScript(dead ? "onGameOver" : "onPause");
 		if (!dead) {
 			persistentUpdate = false;
 			FlxG.camera.follow(null);
@@ -657,14 +726,24 @@ class PlayState extends FlxState {
 		if (Options.get("drunkCam") == true)
 			FlxG.camera.angle = Math.sin(Conductor.songPosition / 700) * 3;
 
+		if (cutscene != null) {
+			if (cutscene.update(elapsed, Controls.accept || Controls.tap)) {
+				cutscene = null;
+				cutsceneSeen = songId;
+				camHUD.visible = true;
+				moveCam(sectionMustHit(0));
+			}
+			return;
+		}
+
 		if (!started) {
 			Conductor.songPosition += elapsed * 1000;
-			if (Conductor.songPosition >= 0)
+			if (Conductor.songPosition >= -offset)
 				startSong();
 		} else {
 			if (inst.time != lastTime) {
 				lastTime = inst.time;
-				Conductor.songPosition = inst.time;
+				Conductor.songPosition = inst.time - offset;
 			} else
 				Conductor.songPosition += elapsed * 1000;
 			if (voices != null && Math.abs(voices.time - inst.time) > 40)
@@ -687,13 +766,16 @@ class PlayState extends FlxState {
 		}
 		while (unspawnIdx < unspawn.length && unspawn[unspawnIdx].t - Conductor.songPosition < 1800 / speed) {
 			var d = unspawn[unspawnIdx++];
-			var free = notePool[d.d + (d.sus > 0 ? 4 : 0)];
+			var free = notePool[d.d + (d.sus > 0 ? 4 : 0) + (d.p ? 8 : 0)];
 			var n = free.pop();
 			if (n == null)
 				n = new Note(d.t, d.d, d.sus, d.p);
 			else
 				n.reuse(d.t, d.sus, d.p);
+			n.setSkin(d.p ? playerSkin : oppSkin);
 			n.ch = d.ch;
+			n.kind = d.kind;
+			n.color = d.kind == "Hurt Note" ? 0xFF555555 : FlxColor.WHITE;
 			notes.add(n);
 			if (n.sustain != null)
 				sustains.add(n.sustain);
@@ -714,7 +796,7 @@ class PlayState extends FlxState {
 			callScript("onUpdatePost", [elapsed]);
 		}
 
-		if (health <= 0 && !dead) {
+		if (health <= 0 && !dead && !practice && !botplay) {
 			dead = true;
 			inst.pause();
 			if (voices != null)
@@ -808,6 +890,8 @@ class PlayState extends FlxState {
 	function handleInput():Void {
 		for (i in 0...4) {
 			var strum = playerStrums[i];
+			if (botplay)
+				continue;
 			if (Controls.justPressed[i]) {
 				var target:Note = null;
 				for (n in notes.members) {
@@ -848,6 +932,17 @@ class PlayState extends FlxState {
 		var r = diff <= 45 ? "sick" : (diff <= 90 ? "good" : (diff <= 135 ? "bad" : "shit"));
 		if (callScript("onNoteHitPre", [n, r]))
 			return;
+		if (n.kind == "Hurt Note") {
+			n.wasHit = true;
+			n.visible = false;
+			n.sustainLength = 0;
+			health -= 0.2;
+			combo = 0;
+			misses++;
+			bf.sing(n.lane, true);
+			updateScore();
+			return;
+		}
 		var pts = switch (r) {
 			case "sick": 350;
 			case "good": 200;
@@ -874,7 +969,7 @@ class PlayState extends FlxState {
 		n.wasHit = true;
 		n.visible = false;
 		playerStrums[n.lane].play("confirm");
-		singer(true, n.ch).sing(n.lane);
+		playSing(singer(true, n.ch), n);
 		if (voices != null)
 			voices.volume = 1;
 		popup(r);
@@ -882,6 +977,16 @@ class PlayState extends FlxState {
 			spawnSplash(n, playerStrums[n.lane]);
 		updateScore();
 		callScript("onNoteHit", [n, r]);
+	}
+
+	function playSing(c:Character, n:Note):Void {
+		if (n.kind == "No Animation")
+			return;
+		if (n.kind == "Alt Animation" && c.animation.exists(Character.SING_ANIMS[n.lane] + "-alt")) {
+			c.playAnim(Character.SING_ANIMS[n.lane] + "-alt");
+			c.holdTimer = 0;
+		} else
+			c.sing(n.lane);
 	}
 
 	function showNice():Void {
@@ -897,6 +1002,8 @@ class PlayState extends FlxState {
 
 	function missNote(n:Note):Void {
 		n.tooLate = true;
+		if (n.kind == "Hurt Note")
+			return;
 		if (callScript("onMissPre", [n]))
 			return;
 		health -= 0.0475;
@@ -924,7 +1031,7 @@ class PlayState extends FlxState {
 
 	function opponentHit(n:Note):Void {
 		n.wasHit = true;
-		singer(false, n.ch).sing(n.lane);
+		playSing(singer(false, n.ch), n);
 		oppStrums[n.lane].play("confirm");
 		oppStrums[n.lane].resetTimer = 0.15;
 		if (voices != null)
@@ -948,6 +1055,10 @@ class PlayState extends FlxState {
 
 			if (!n.mustPress && !n.wasHit && n.strumTime <= Conductor.songPosition)
 				opponentHit(n);
+			if (botplay && n.mustPress && !n.wasHit && !n.tooLate && n.kind != "Hurt Note" && n.strumTime <= Conductor.songPosition) {
+				goodHit(n);
+				playerStrums[n.lane].resetTimer = 0.15;
+			}
 			if (n.mustPress && !n.wasHit && !n.tooLate && Conductor.songPosition - n.strumTime > 160)
 				missNote(n);
 
@@ -956,7 +1067,9 @@ class PlayState extends FlxState {
 
 			if (n.wasHit) {
 				if (n.mustPress && n.sustainLength > 0 && Conductor.songPosition < end) {
-					if (Controls.pressed[n.lane]) {
+					if (botplay || Controls.pressed[n.lane]) {
+						if (botplay)
+							playerStrums[n.lane].resetTimer = 0.1;
 						n.held = true;
 						var hc = singer(true, n.ch);
 						hc.holdTimer = 0;
@@ -982,7 +1095,7 @@ class PlayState extends FlxState {
 				sustains.remove(n.sustain, true);
 			if (n.tail != null)
 				sustains.remove(n.tail, true);
-			notePool[n.lane + (n.sustain != null ? 4 : 0)].push(n);
+			notePool[n.lane + (n.sustain != null ? 4 : 0) + (n.mustPress ? 8 : 0)].push(n);
 		}
 	}
 	function layoutSustain(n:Note, strum:Strum, end:Float):Void {

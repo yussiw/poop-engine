@@ -7,6 +7,7 @@ import flixel.FlxSprite;
 
 @:keep
 class Note extends FlxSprite {
+	public var kind:String = "";
 	public static final DIRS:Array<String> = ["left", "down", "up", "right"];
 	public static final COLORS:Array<String> = ["purple", "blue", "green", "red"];
 	public static inline var SCALE:Float = 0.7;
@@ -46,6 +47,37 @@ class Note extends FlxSprite {
 			s.scale.set(SCALE, s == sustain ? 1 : SCALE);
 			s.updateHitbox();
 			s.animation.play(s.animation.name, true);
+		}
+	}
+
+	public var skin:String = "default";
+
+	public function setSkin(name:String):Void {
+		if (name == skin)
+			return;
+		skin = name;
+		var atlas = Paths.sparrow("game/notes/" + name);
+		var c = COLORS[lane];
+		frames = atlas;
+		Paths.addAnim(this, "n", c + "0", 24, true);
+		animation.play("n");
+		scale.set(SCALE, SCALE);
+		updateHitbox();
+		if (sustain != null) {
+			sustain.frames = atlas;
+			Paths.addAnim(sustain, "p", c + " hold piece", 24, true);
+			sustain.animation.play("p");
+			sustain.scale.set(SCALE, 1);
+			sustain.updateHitbox();
+		}
+		if (tail != null) {
+			tail.frames = atlas;
+			for (nm in [c + " hold end", c + " end hold", "pruple end hold"])
+				if (!tail.animation.exists("t"))
+					Paths.addAnim(tail, "t", nm + "0", 24, true);
+			tail.animation.play("t");
+			tail.scale.set(SCALE, SCALE);
+			tail.updateHitbox();
 		}
 	}
 

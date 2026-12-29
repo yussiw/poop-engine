@@ -12,14 +12,18 @@ class Strum extends FlxSprite {
 	public function new(x:Float, y:Float, lane:Int) {
 		super(x, y);
 		this.lane = lane;
-		frames = Paths.sparrow("game/notes/default");
+		setSkin("default");
+		antialiasing = Options.antialiasing;
+	}
+
+	public function setSkin(name:String):Void {
+		frames = Paths.sparrow("game/notes/" + name);
 		var d = Note.DIRS[lane];
 		Paths.addAnim(this, "static", "arrow" + d.toUpperCase() + "0", 24, false);
 		Paths.addAnim(this, "press", d + " press", 24, false);
 		Paths.addAnim(this, "confirm", d + " confirm", 24, false);
 		scale.set(Note.SCALE, Note.SCALE);
 		updateHitbox();
-		antialiasing = Options.antialiasing;
 		play("static");
 	}
 

@@ -33,10 +33,17 @@ class PsychChart {
 				// psych_v1: 0-3 é sempre o jogador; aqui depende do mustHitSection
 				if (absolute && sec.mustHitSection != true)
 					lane = (lane + 4) % 8;
-				// tipos de nota (texto) não existem aqui; número é o slot de personagem
+				// número em a[3] é o slot de personagem; texto é o tipo de nota
 				var note:Array<Dynamic> = [a[0], lane, a[2] != null ? a[2] : 0];
 				if (a.length > 3 && Std.isOfType(a[3], Int))
 					note.push(a[3]);
+				else if (a.length > 3 && Std.isOfType(a[3], String)) {
+					note.push(-1);
+					note.push(a[3]);
+				} else if (a.length > 4) { // chart já convertido
+					note.push(a[3]);
+					note.push(a[4]);
+				}
 				notes.push(note);
 			}
 			sec.sectionNotes = notes;
