@@ -1,5 +1,7 @@
 package states;
 
+import backend.Lang;
+
 import backend.Controls;
 import backend.Paths;
 import backend.Song;
@@ -37,7 +39,7 @@ class MenuState extends FlxState {
 		var title = new FlxText(0, 20, FlxG.width, "POOP ENGINE", 40);
 		title.setFormat(Paths.font("vcr.ttf"), 40, FlxColor.WHITE, FlxTextAlign.CENTER);
 		add(title);
-		var hint = new FlxText(0, FlxG.height - 50, FlxG.width, "Deslize pra cima/baixo  -  Toque pra jogar", 24);
+		var hint = new FlxText(0, FlxG.height - 50, FlxG.width, Lang.get("menu.hint", "Swipe up/down  -  Tap to play"), 24);
 		hint.setFormat(Paths.font("vcr.ttf"), 24, FlxColor.WHITE, FlxTextAlign.CENTER);
 		add(hint);
 	}

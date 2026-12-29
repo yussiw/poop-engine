@@ -72,8 +72,8 @@ class CrashHandler {
 		report += "Tipo: " + kind + "\n";
 		report += "Versao: 0.1.0\n";
 		report += "Plataforma: " + platform() + "\n";
-		report += "Script: " + (script == null || script == "" ? "Nao identificado" : script) + "\n";
-		report += "Linha: " + (line == "" ? "Nao identificada no objeto do erro; consulte o stack trace" : line) + "\n";
+		report += "Script: " + (script == null || script == "" ? Lang.get("crash.noScript", "Unknown") : script) + "\n";
+		report += Lang.get("crash.line", "Line: ") + (line == "" ? Lang.get("crash.noLine", "Unknown; check the stack trace") : line) + "\n";
 		report += "\nERRO:\n" + message + "\n";
 		report += "\nEXPLICACAO:\n" + explanation + "\n";
 		report += "\nSTACK TRACE:\n";
@@ -194,14 +194,14 @@ class CrashHandler {
 	static function explain(message:String):String {
 		var m = message.toLowerCase();
 		if (m.indexOf("null") >= 0)
-			return "O jogo tentou acessar uma propriedade ou chamar uma funcao usando um valor nulo. Verifique se o objeto foi criado e inicializado antes do uso.";
+			return Lang.get("crash.null", "The game used a null value. Check that the object was created before using it.");
 		if (m.indexOf("out of bounds") >= 0 || m.indexOf("outside bounds") >= 0 || m.indexOf("index") >= 0)
 			return "O codigo tentou acessar uma posicao inexistente de um array ou lista. Confira os indices e o tamanho da colecao.";
 		if (m.indexOf("not found") >= 0 || m.indexOf("does not exist") >= 0)
-			return "Um arquivo, recurso, classe ou identificador nao foi encontrado. Confira o caminho e se o recurso esta incluido no projeto.";
+			return Lang.get("crash.missing", "Something was not found. Check the path and whether it is included in the project.");
 		if (m.indexOf("type") >= 0 || m.indexOf("cast") >= 0)
 			return "Pode ter ocorrido uma incompatibilidade de tipos: o codigo recebeu um valor diferente do esperado.";
-		return "Nao foi possivel determinar automaticamente a causa exata. Use a mensagem original e o stack trace acima para localizar a origem.";
+		return Lang.get("crash.unknown", "Exact cause unknown. Use the error message and stack trace above.");
 	}
 
 	static function platform():String {
@@ -285,7 +285,7 @@ class CrashHandler {
 			text.wordWrap = true;
 			text.selectable = true;
 			text.defaultTextFormat = new TextFormat("_typewriter", Std.int(Math.max(12, Math.min(18, width / 65))), 0xF2F2F2);
-			text.text = "POOP ENGINE - FATAL ERROR\n\nO jogo encontrou um erro e nao pode continuar normalmente.\nRelatorio: " + (path == "" ? "nao foi possivel salvar" : path) + "\n\n" + report;
+			text.text = "POOP ENGINE - FATAL ERROR\n\n" + Lang.get("crash.intro", "The game crashed and cannot continue.") + "\n" + Lang.get("crash.report", "Report: ") + (path == "" ? Lang.get("crash.noSave", "could not be saved") : path) + "\n\n" + report;
 			overlay.addChild(text);
 
 			#if sys
@@ -294,7 +294,7 @@ class CrashHandler {
 			close.background = true;
 			close.backgroundColor = 0x8B0000;
 			close.selectable = false;
-			close.text = " FECHAR JOGO ";
+			close.text = Lang.get("crash.close", " CLOSE GAME ");
 			close.width = 240;
 			close.height = 48;
 			close.x = width - 264;

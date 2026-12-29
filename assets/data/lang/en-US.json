@@ -156,5 +156,19 @@
   "egg.go.7": "that was supposed to be easy...",
   "egg.go.8": "it's fine, even Dad has missed before.",
   "egg.go.many": "{n} deaths this session. persistence or stubbornness?",
-  "egg.go.wasted": "WASTED"
+  "egg.go.wasted": "WASTED",
+  "freeplay.empty": "NO SONGLIST YET",
+  "menu.hint": "Swipe up/down  -  Tap to play",
+  "modstate.missing": "State not found. Tap or press back.",
+  "mods.none": "NO MODS FOUND. Put the mod folder here and swipe right to reload:",
+  "crash.noScript": "Unknown",
+  "crash.line": "Line: ",
+  "crash.noLine": "Unknown; check the stack trace",
+  "crash.null": "The game used a null value. Check that the object was created before using it.",
+  "crash.missing": "Something was not found. Check the path and whether it is included in the project.",
+  "crash.unknown": "Exact cause unknown. Use the error message and stack trace above.",
+  "crash.intro": "The game crashed and cannot continue.",
+  "crash.report": "Report: ",
+  "crash.noSave": "could not be saved",
+  "crash.close": " CLOSE GAME "
 }

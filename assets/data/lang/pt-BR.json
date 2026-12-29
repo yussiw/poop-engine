@@ -156,5 +156,19 @@
   "egg.go.7": "isso aí era pra ser fácil...",
   "egg.go.8": "tudo bem, até o Dad já errou.",
   "egg.go.many": "{n} mortes nesta sessão. persistência ou teimosia?",
-  "egg.go.wasted": "WASTED"
+  "egg.go.wasted": "WASTED",
+  "freeplay.empty": "SEM SONGLIST AINDA",
+  "menu.hint": "Deslize pra cima/baixo  -  Toque pra jogar",
+  "modstate.missing": "State nao encontrado. Toque ou aperte voltar.",
+  "mods.none": "NENHUM MOD ENCONTRADO. Coloque a pasta do mod aqui e deslize pra direita pra recarregar:",
+  "crash.noScript": "Nao identificado",
+  "crash.line": "Linha: ",
+  "crash.noLine": "Nao identificada; veja o stack trace",
+  "crash.null": "O jogo tentou acessar uma propriedade ou chamar uma funcao usando um valor nulo. Verifique se o objeto foi criado e inicializado antes do uso.",
+  "crash.missing": "Um arquivo, recurso, classe ou identificador nao foi encontrado. Confira o caminho e se o recurso esta incluido no projeto.",
+  "crash.unknown": "Nao foi possivel determinar automaticamente a causa exata. Use a mensagem original e o stack trace acima para localizar a origem.",
+  "crash.intro": "O jogo encontrou um erro e nao pode continuar.",
+  "crash.report": "Relatorio: ",
+  "crash.noSave": "nao foi possivel salvar",
+  "crash.close": " FECHAR JOGO "
 }

@@ -1,5 +1,7 @@
 package states;
 
+import backend.Lang;
+
 import backend.Conductor;
 import backend.Controls;
 import backend.Paths;
@@ -53,7 +55,7 @@ class ModState extends FlxState {
 		if (scripts.scripts.length == 0) {
 			missing = true;
 			trace('[ModState] script nao encontrado: data/states/$stateName.hx');
-			var t = new FlxText(0, 0, FlxG.width - 80, 'State "$stateName" nao encontrado.\n\ndata/states/$stateName.hx\n\nToque ou aperte voltar.', 32);
+			var t = new FlxText(0, 0, FlxG.width - 80, Lang.get("modstate.missing", "State not found. Tap or press back.") + '\n\ndata/states/$stateName.hx', 32);
 			t.setFormat(Paths.font("vcr.ttf"), 32, FlxColor.WHITE, FlxTextAlign.CENTER);
 			t.screenCenter();
 			add(t);

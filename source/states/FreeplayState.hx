@@ -68,10 +68,17 @@ class FreeplayState extends FlxState {
 		diffText.font = scoreText.font;
 		add(diffText);
 		add(scoreText);
+		if (songs.length == 0) {
+			var empty = new FlxText(0, FlxG.height / 2, FlxG.width, Lang.get("freeplay.empty", "NO SONGLIST YET"), 32);
+			empty.alignment = CENTER;
+			add(empty);
+		}
 		changeSelection(0);
 	}
 
 	function changeSelection(c:Int):Void {
+		if (songs.length == 0)
+			return;
 		if (c != 0)
 			FlxG.sound.play(Paths.sfx("menu/scroll"), 0.4);
 		curSelected = (curSelected + c + songs.length) % songs.length;
@@ -92,6 +99,8 @@ class FreeplayState extends FlxState {
 			icons[i].alpha = i == curSelected ? 1 : 0.6;
 	}
 	function refreshDiff(c:Int):Void {
+		if (songs.length == 0)
+			return;
 		var id:String = songs[curSelected].id;
 		var diffs = Song.difficulties(id);
 		var i = diffs.indexOf(PlayState.difficulty);
@@ -103,6 +112,8 @@ class FreeplayState extends FlxState {
 		intendedScore = Highscore.get(Song.scoreId(id, diffs[i]));
 	}
 	function accept():Void {
+		if (songs.length == 0)
+			return;
 		if (leaving)
 			return;
 		leaving = true;

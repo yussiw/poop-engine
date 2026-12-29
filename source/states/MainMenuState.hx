@@ -1,5 +1,7 @@
 package states;
 
+import backend.Lang;
+
 import backend.Controls;
 import backend.Options;
 import backend.Paths;
@@ -118,7 +120,7 @@ class MainMenuState extends FlxState {
 			t += "\n\nSEM ACESSO A PASTA DE MODS. Conceda 'acesso a todos os arquivos' ao app e toque no canto superior direito pra pedir de novo. Deslize pra direita pra tentar outra vez.\n\n"
 				+ Paths.diagnostics();
 		else if (mods.length == 0)
-			t += "\n\nNENHUM MOD ENCONTRADO. Coloque a pasta do mod em " + Paths.modsDir() + " e deslize pra direita pra recarregar.";
+			t += "\n\n" + Lang.get("mods.none", "NO MODS FOUND. Put the mod folder here and swipe right to reload:") + " " + Paths.modsDir();
 		logTxt.text = t;
 		logBG.makeGraphic(Std.int(logTxt.fieldWidth) + 16, Std.int(logTxt.height) + 12, FlxColor.BLACK);
 	}
