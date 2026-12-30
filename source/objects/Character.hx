@@ -1,5 +1,7 @@
 package objects;
 
+import objects.Note;
+
 import backend.CharData;
 import backend.Conductor;
 import backend.Options;
@@ -126,6 +128,7 @@ class Character extends FlxAnimate {
 	}
 
 	public function sing(lane:Int, miss:Bool = false):Void {
+		lane = Note.dirOf(lane);
 		if (swapSing && (lane == 0 || lane == 3))
 			lane = 3 - lane;
 		holdTimer = 0;

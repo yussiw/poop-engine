@@ -10,8 +10,22 @@ class Note extends FlxSprite {
 	public var kind:String = "";
 	public static final DIRS:Array<String> = ["left", "down", "up", "right"];
 	public static final COLORS:Array<String> = ["purple", "blue", "green", "red"];
-	public static inline var SCALE:Float = 0.7;
-	public static inline var WIDTH:Float = 112;
+	public static var SCALE:Float = 0.7;
+	public static var WIDTH:Float = 112;
+	public static var keyCount:Int = 4;
+	// direcao visual (0 esq, 1 baixo, 2 cima, 3 dir) de cada tecla, pra 1 a 9 teclas
+	static final LAYOUTS:Array<Array<Int>> = [[2], [0, 3], [0, 2, 3], [0, 1, 2, 3], [0, 1, 2, 2, 3], [0, 2, 3, 0, 1, 3],
+		[0, 2, 3, 2, 0, 1, 3], [0, 1, 2, 3, 0, 1, 2, 3], [0, 1, 2, 3, 2, 0, 1, 2, 3]];
+
+	public static function setKeys(n:Int):Void {
+		keyCount = n < 1 ? 1 : (n > 9 ? 9 : n);
+		var f:Float = keyCount > 4 ? 4 / keyCount : 1;
+		SCALE = 0.7 * f;
+		WIDTH = 112 * f;
+	}
+
+	public static inline function dirOf(lane:Int):Int
+		return LAYOUTS[keyCount - 1][lane % keyCount];
 	public var strumTime:Float;
 	public var lane:Int;
 	public var mustPress:Bool;
@@ -57,7 +71,7 @@ class Note extends FlxSprite {
 			return;
 		skin = name;
 		var atlas = Paths.sparrow("game/notes/" + name);
-		var c = COLORS[lane];
+		var c = COLORS[dirOf(lane)];
 		frames = atlas;
 		Paths.addAnim(this, "n", c + "0", 24, true);
 		animation.play("n");
@@ -88,7 +102,7 @@ class Note extends FlxSprite {
 		this.sustainLength = sustainLength;
 		this.mustPress = mustPress;
 		frames = Paths.sparrow("game/notes/default");
-		Paths.addAnim(this, "n", COLORS[lane] + "0", 24, true);
+		Paths.addAnim(this, "n", COLORS[dirOf(lane)] + "0", 24, true);
 		animation.play("n");
 		scale.set(SCALE, SCALE);
 		updateHitbox();
@@ -97,14 +111,14 @@ class Note extends FlxSprite {
 		if (sustainLength > 0) {
 			sustain = new FlxSprite(-1000, -1000);
 			sustain.frames = frames;
-			Paths.addAnim(sustain, "p", COLORS[lane] + " hold piece", 24, true);
+			Paths.addAnim(sustain, "p", COLORS[dirOf(lane)] + " hold piece", 24, true);
 			sustain.animation.play("p");
 			sustain.scale.x = SCALE;
 			sustain.antialiasing = Options.antialiasing;
 			sustain.alpha = 0.6;
 			tail = new FlxSprite(-1000, -1000);
 			tail.frames = frames;
-			var c = COLORS[lane];
+			var c = COLORS[dirOf(lane)];
 			for (nm in [c + " hold end", c + " end hold", "pruple end hold"])
 				if (!tail.animation.exists("t"))
 					Paths.addAnim(tail, "t", nm + "0", 24, true);

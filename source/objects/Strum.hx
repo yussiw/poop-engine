@@ -18,7 +18,7 @@ class Strum extends FlxSprite {
 
 	public function setSkin(name:String):Void {
 		frames = Paths.sparrow("game/notes/" + name);
-		var d = Note.DIRS[lane];
+		var d = Note.DIRS[Note.dirOf(lane)];
 		Paths.addAnim(this, "static", "arrow" + d.toUpperCase() + "0", 24, false);
 		Paths.addAnim(this, "press", d + " press", 24, false);
 		Paths.addAnim(this, "confirm", d + " confirm", 24, false);

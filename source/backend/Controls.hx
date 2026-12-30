@@ -11,6 +11,19 @@ class Controls {
 	public static var pressed:Array<Bool> = [false, false, false, false];
 	public static var released:Array<Bool> = [false, false, false, false];
 	public static var showHitbox:Bool = false;
+	public static var keyCount:Int = 4;
+	static final BINDS:Array<Array<String>> = [["SPACE"], ["F", "J"], ["F", "SPACE", "J"], [], ["D", "F", "SPACE", "J", "K"],
+		["S", "D", "F", "J", "K", "L"], ["S", "D", "F", "SPACE", "J", "K", "L"], ["A", "S", "D", "F", "H", "J", "K", "L"],
+		["A", "S", "D", "F", "SPACE", "H", "J", "K", "L"]];
+
+	public static function setKeys(n:Int):Void {
+		keyCount = n;
+		justPressed = [for (i in 0...n) false];
+		pressed = [for (i in 0...n) false];
+		released = [for (i in 0...n) false];
+		now = [for (i in 0...n) false];
+		hit = [for (i in 0...n) false];
+	}
 
 	public static var tap:Bool = false;
 	public static var tapX:Float = 0;
@@ -35,7 +48,7 @@ class Controls {
 
 	public static function update():Void {
 		tap = next = prev = swipeRight = swipeLeft = back = accept = false;
-		for (i in 0...4)
+		for (i in 0...keyCount)
 			now[i] = hit[i] = false;
 		for (t in FlxG.touches.list) {
 			t.getScreenPosition(getNeutralCam(), tmp);
@@ -47,10 +60,17 @@ class Controls {
 		#end
 
 		var k = FlxG.keys.pressed;
-		if (k.D || k.LEFT) now[0] = true;
-		if (k.F || k.DOWN) now[1] = true;
-		if (k.J || k.UP) now[2] = true;
-		if (k.K || k.RIGHT) now[3] = true;
+		if (keyCount == 4) {
+			if (k.D || k.LEFT) now[0] = true;
+			if (k.F || k.DOWN) now[1] = true;
+			if (k.J || k.UP) now[2] = true;
+			if (k.K || k.RIGHT) now[3] = true;
+		} else {
+			var binds = BINDS[keyCount - 1];
+			for (i in 0...keyCount)
+				if (FlxG.keys.anyPressed([flixel.input.keyboard.FlxKey.fromString(binds[i])]))
+					now[i] = true;
+		}
 		var j = FlxG.keys.justPressed;
 		if (j.DOWN) next = true;
 		if (j.UP) prev = true;
@@ -62,10 +82,12 @@ class Controls {
 		#if FLX_GAMEPAD
 		var gp = FlxG.gamepads.lastActive;
 		if (gp != null) {
+			if (keyCount == 4) {
 			if (gp.pressed.DPAD_LEFT) now[0] = true;
 			if (gp.pressed.DPAD_DOWN) now[1] = true;
 			if (gp.pressed.DPAD_UP) now[2] = true;
 			if (gp.pressed.DPAD_RIGHT) now[3] = true;
+			}
 			if (gp.justPressed.DPAD_DOWN) next = true;
 			if (gp.justPressed.DPAD_UP) prev = true;
 			if (gp.justPressed.DPAD_LEFT) swipeLeft = true;
@@ -83,7 +105,7 @@ class Controls {
 			back = true;
 		#end
 
-		for (i in 0...4) {
+		for (i in 0...keyCount) {
 			justPressed[i] = hit[i] || (now[i] && !pressed[i]);
 			released[i] = !now[i] && pressed[i];
 			pressed[i] = now[i];
@@ -98,7 +120,7 @@ class Controls {
 		// toque que comecou e terminou entre dois frames so aparece como "soltou"
 		var quick = jr && !starts.exists(id) && id >= 0;
 		if ((p || quick) && !inPauseZone(x, y)) {
-			var lane = Std.int(Math.max(0, Math.min(3, Math.floor(x / (FlxG.width / 4)))));
+			var lane = Std.int(Math.max(0, Math.min(keyCount - 1, Math.floor(x / (FlxG.width / keyCount)))));
 			now[lane] = true;
 			if (jp || quick)
 				hit[lane] = true;

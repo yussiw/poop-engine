@@ -61,6 +61,25 @@ class PlayState extends FlxState {
 	public var dad:Character;
 	public var chars:Array<Character> = [];
 	public var health:Float = 1;
+	// regras: mude por script no onCreate (ex.: game.keyCount = 6;)
+	public var keyCount:Int = 4;
+	public var useDefaultHud:Bool = true;
+	public var sickWindow:Float = 45;
+	public var goodWindow:Float = 90;
+	public var badWindow:Float = 135;
+	public var hitWindow:Float = 160;
+	public var sickScore:Int = 350;
+	public var goodScore:Int = 200;
+	public var badScore:Int = 100;
+	public var shitScore:Int = 50;
+	public var sickHealth:Float = 0.04;
+	public var goodHealth:Float = 0.02;
+	public var badHealth:Float = 0;
+	public var shitHealth:Float = -0.03;
+	public var missDamage:Float = 0.0475;
+	public var ghostDamage:Float = 0.04;
+	public var hurtDamage:Float = 0.2;
+	public var holdHeal:Float = 0.05;
 	public var score:Int = 0;
 	public var combo:Int = 0;
 	public var misses:Int = 0;
@@ -86,7 +105,7 @@ class PlayState extends FlxState {
 	var covers:Array<FlxSprite> = [];
 	var coverOn:Array<Bool> = [for (i in 0...8) false];
 	// notas usadas, separadas por pista e por ter hold ou nao
-	var notePool:Array<Array<Note>> = [for (i in 0...16) []];
+	var notePool:Array<Array<Note>> = [for (i in 0...36) []];
 	var hitbox:Array<FlxSprite> = [];
 	var camTop:FlxCamera;
 
@@ -157,6 +176,13 @@ class PlayState extends FlxState {
 
 		loadScripts();
 		callScript("onCreate");
+		// teclas: o script manda; senao vale o campo "keys" do chart
+		if (keyCount == 4 && chart.keys != null)
+			keyCount = Std.int(chart.keys);
+		Note.setKeys(keyCount);
+		keyCount = Note.keyCount;
+		Controls.setKeys(keyCount);
+		coverOn = [for (i in 0...keyCount * 2) false];
 
 		var stageName:String = chart.stage != null ? chart.stage : "default";
 		var stageData:Dynamic = Paths.json('data/stages/$stageName.json');
@@ -223,14 +249,14 @@ class PlayState extends FlxState {
 		if (voiceSnd != null)
 			voices = FlxG.sound.load(voiceSnd);
 		if (Controls.showHitbox) {
-			var laneW = FlxG.width / 4;
+			var laneW = FlxG.width / keyCount;
 			var laneColors = [0x38C24B99, 0x3800FFFF, 0x3812FA05, 0x38F9393F];
 
 			camTop = new FlxCamera();
 			camTop.bgColor = FlxColor.TRANSPARENT;
 			FlxG.cameras.add(camTop, false);
-			for (i in 0...4) {
-				var h = new FlxSprite(laneW * i, 0).makeGraphic(Std.int(laneW), FlxG.height, laneColors[i]);
+			for (i in 0...keyCount) {
+				var h = new FlxSprite(laneW * i, 0).makeGraphic(Std.int(laneW), FlxG.height, laneColors[Note.dirOf(i)]);
 				h.alpha = 0;
 				h.scrollFactor.set(0, 0);
 				h.cameras = [camTop];
@@ -238,7 +264,7 @@ class PlayState extends FlxState {
 				add(h);
 			}
 		}
-		for (i in 0...4) {
+		for (i in 0...keyCount) {
 			var v = Options.vsliceHud;
 			var sy:Float = downscroll ? FlxG.height - (v ? 174 : 150) : (v ? 24 : 50);
 			var sx:Float = v ? 48 : 50;
@@ -297,6 +323,12 @@ class PlayState extends FlxState {
 			scoreTxt.borderSize = 1;
 		}
 		updateScore();
+
+		if (!useDefaultHud) {
+			healthBar.visible = healthBarBG.visible = false;
+			iconP1.visible = iconP2.visible = false;
+			scoreTxt.visible = false;
+		}
 
 		callScript("onCreatePost");
 
@@ -381,21 +413,21 @@ class PlayState extends FlxState {
 		var sats = [1.0, 1.5, 1.45, 1.0];
 		var tints = [0xFFE070C8, 0xFF40E0E0, 0xFF50E040, 0xFFFF7070];
 		var lanes = [];
-		for (i in 0...4) {
+		for (d in 0...4) {
 			var sh = Options.shaders ? Shaders.load("coverHue") : null;
 			if (sh != null) {
-				sh.setFloat("uHue", hues[i]);
-				sh.setFloat("uSat", sats[i]);
+				sh.setFloat("uHue", hues[d]);
+				sh.setFloat("uSat", sats[d]);
 			}
 			lanes.push(sh);
 		}
-		for (i in 0...8) {
+		for (i in 0...keyCount * 2) {
 			var s = new FlxSprite(-1000, -1000);
 			s.frames = Paths.sparrow("game/covers/holdCoverRed");
-			if (lanes[i % 4] != null)
-				s.shader = lanes[i % 4];
+			if (lanes[Note.dirOf(i % keyCount)] != null)
+				s.shader = lanes[Note.dirOf(i % keyCount)];
 			else
-				s.color = tints[i % 4];
+				s.color = tints[Note.dirOf(i % keyCount)];
 			s.animation.addByPrefix("start", "holdCoverStartRed", 24, false);
 			s.animation.addByPrefix("hold", "holdCoverRed0", 24, true);
 			s.animation.addByPrefix("end", "holdCoverEndRed", 24, false);
@@ -410,19 +442,19 @@ class PlayState extends FlxState {
 	function updateCovers():Void {
 		if (covers.length == 0)
 			return;
-		var on = [for (i in 0...8) false];
+		var on = [for (i in 0...keyCount * 2) false];
 		for (n in notes.members)
 			if (n != null && n.alive && n.wasHit && n.sustainLength > 0 && Conductor.songPosition < n.strumTime + n.sustainLength - 30)
-				on[n.lane + (n.mustPress ? 4 : 0)] = true;
-		for (i in 0...8) {
+				on[n.lane + (n.mustPress ? keyCount : 0)] = true;
+		for (i in 0...covers.length) {
 			var s = covers[i];
-			var strum = i < 4 ? oppStrums[i] : playerStrums[i - 4];
+			var strum = i < keyCount ? oppStrums[i] : playerStrums[i - keyCount];
 			s.setPosition(strum.x - 110, strum.y - 103);
 			if (on[i] && !coverOn[i]) {
 				s.visible = true;
 				s.animation.play("start", true);
 			} else if (!on[i] && coverOn[i]) {
-				if (i >= 4)
+				if (i >= keyCount)
 					s.animation.play("end", true);
 				else
 					s.visible = false;
@@ -490,7 +522,7 @@ class PlayState extends FlxState {
 				var sus:Float = n[2] != null ? n[2] : 0;
 				var na:Array<Dynamic> = n;
 				var chv:Int = (na.length > 3 && na[3] != null) ? Std.int(na[3]) : -1;
-				unspawn.push({t: n[0], d: d % 4, sus: sus > 0 ? sus : 0, p: d < 4 ? must : !must, ch: chv, kind: na.length > 4 ? Std.string(na[4]) : ""});
+				unspawn.push({t: n[0], d: d % keyCount, sus: sus > 0 ? sus : 0, p: d < keyCount ? must : !must, ch: chv, kind: na.length > 4 ? Std.string(na[4]) : ""});
 			}
 		}
 		unspawn.sort(function(a, b) return Std.int(a.t - b.t));
@@ -766,7 +798,7 @@ class PlayState extends FlxState {
 		}
 		while (unspawnIdx < unspawn.length && unspawn[unspawnIdx].t - Conductor.songPosition < 1800 / speed) {
 			var d = unspawn[unspawnIdx++];
-			var free = notePool[d.d + (d.sus > 0 ? 4 : 0) + (d.p ? 8 : 0)];
+			var free = notePool[d.d + (d.sus > 0 ? keyCount : 0) + (d.p ? keyCount * 2 : 0)];
 			var n = free.pop();
 			if (n == null)
 				n = new Note(d.t, d.d, d.sus, d.p);
@@ -888,7 +920,7 @@ class PlayState extends FlxState {
 		camFollow.setPosition(m.x + (c == bf ? -100 : (c == dad ? 150 : 0)), m.y - 100);
 	}
 	function handleInput():Void {
-		for (i in 0...4) {
+		for (i in 0...keyCount) {
 			var strum = playerStrums[i];
 			if (botplay)
 				continue;
@@ -897,7 +929,7 @@ class PlayState extends FlxState {
 				for (n in notes.members) {
 					if (n == null || !n.alive || !n.mustPress || n.wasHit || n.tooLate || n.lane != i)
 						continue;
-					if (Math.abs(n.strumTime - Conductor.songPosition) > 160)
+					if (Math.abs(n.strumTime - Conductor.songPosition) > hitWindow)
 						continue;
 					if (target == null || n.strumTime < target.strumTime)
 						target = n;
@@ -917,7 +949,7 @@ class PlayState extends FlxState {
 		}
 	}
 	function ghostMiss(lane:Int):Void {
-		health -= 0.04;
+		health -= ghostDamage;
 		combo = 0;
 		misses++;
 		score -= 10;
@@ -929,14 +961,14 @@ class PlayState extends FlxState {
 	}
 	function goodHit(n:Note):Void {
 		var diff = Math.abs(n.strumTime - Conductor.songPosition);
-		var r = diff <= 45 ? "sick" : (diff <= 90 ? "good" : (diff <= 135 ? "bad" : "shit"));
+		var r = diff <= sickWindow ? "sick" : (diff <= goodWindow ? "good" : (diff <= badWindow ? "bad" : "shit"));
 		if (callScript("onNoteHitPre", [n, r]))
 			return;
 		if (n.kind == "Hurt Note") {
 			n.wasHit = true;
 			n.visible = false;
 			n.sustainLength = 0;
-			health -= 0.2;
+			health -= hurtDamage;
 			combo = 0;
 			misses++;
 			bf.sing(n.lane, true);
@@ -944,10 +976,10 @@ class PlayState extends FlxState {
 			return;
 		}
 		var pts = switch (r) {
-			case "sick": 350;
-			case "good": 200;
-			case "bad": 100;
-			default: 50;
+			case "sick": sickScore;
+			case "good": goodScore;
+			case "bad": badScore;
+			default: shitScore;
 		}
 		hits += switch (r) {
 			case "sick": 1.0;
@@ -956,10 +988,10 @@ class PlayState extends FlxState {
 			default: 0.25;
 		}
 		health += switch (r) {
-			case "sick": 0.04;
-			case "good": 0.02;
-			case "bad": 0.0;
-			default: -0.03;
+			case "sick": sickHealth;
+			case "good": goodHealth;
+			case "bad": badHealth;
+			default: shitHealth;
 		}
 		total++;
 		score += pts;
@@ -982,8 +1014,8 @@ class PlayState extends FlxState {
 	function playSing(c:Character, n:Note):Void {
 		if (n.kind == "No Animation")
 			return;
-		if (n.kind == "Alt Animation" && c.animation.exists(Character.SING_ANIMS[n.lane] + "-alt")) {
-			c.playAnim(Character.SING_ANIMS[n.lane] + "-alt");
+		if (n.kind == "Alt Animation" && c.animation.exists(Character.SING_ANIMS[Note.dirOf(n.lane)] + "-alt")) {
+			c.playAnim(Character.SING_ANIMS[Note.dirOf(n.lane)] + "-alt");
 			c.holdTimer = 0;
 		} else
 			c.sing(n.lane);
@@ -1006,7 +1038,7 @@ class PlayState extends FlxState {
 			return;
 		if (callScript("onMissPre", [n]))
 			return;
-		health -= 0.0475;
+		health -= missDamage;
 		combo = 0;
 		misses++;
 		total++;
@@ -1059,7 +1091,7 @@ class PlayState extends FlxState {
 				goodHit(n);
 				playerStrums[n.lane].resetTimer = 0.15;
 			}
-			if (n.mustPress && !n.wasHit && !n.tooLate && Conductor.songPosition - n.strumTime > 160)
+			if (n.mustPress && !n.wasHit && !n.tooLate && Conductor.songPosition - n.strumTime > hitWindow)
 				missNote(n);
 
 			if (n.sustain != null)
@@ -1073,9 +1105,9 @@ class PlayState extends FlxState {
 						n.held = true;
 						var hc = singer(true, n.ch);
 						hc.holdTimer = 0;
-						if (hc.animation.curAnim == null || hc.animation.curAnim.name != Character.SING_ANIMS[n.lane])
+						if (hc.animation.curAnim == null || hc.animation.curAnim.name != Character.SING_ANIMS[Note.dirOf(n.lane)])
 							hc.sing(n.lane);
-						health = Math.min(2, health + 0.05 * elapsed);
+						health = Math.min(2, health + holdHeal * elapsed);
 					} else if (Conductor.songPosition < end - 100) {
 						kill.push(n);
 						continue;
@@ -1095,7 +1127,7 @@ class PlayState extends FlxState {
 				sustains.remove(n.sustain, true);
 			if (n.tail != null)
 				sustains.remove(n.tail, true);
-			notePool[n.lane + (n.sustain != null ? 4 : 0) + (n.mustPress ? 8 : 0)].push(n);
+			notePool[n.lane + (n.sustain != null ? keyCount : 0) + (n.mustPress ? keyCount * 2 : 0)].push(n);
 		}
 	}
 	function layoutSustain(n:Note, strum:Strum, end:Float):Void {
@@ -1227,6 +1259,8 @@ class PlayState extends FlxState {
 				(cast s : LuaScript).close();
 		#end
 		instance = null;
+		Note.setKeys(4);
+		Controls.setKeys(4);
 		for (free in notePool)
 			for (n in free) {
 				if (n.sustain != null)
