@@ -30,6 +30,8 @@ class MiniUi {
 	public var hitBtn:Bool = false;
 
 	var state:FlxState;
+	// camera fixa da interface, para o zoom do cenario nao mexer nos botoes
+	public var camera:flixel.FlxCamera = null;
 	var btns:Array<MiniBtn> = [];
 	var held:MiniBtn = null;
 	var holdT:Float = 0;
@@ -48,6 +50,8 @@ class MiniUi {
 		// sem callback = so mostra um valor
 		if (cb == null)
 			EditorTheme.setKind(button, "muted");
+		if (camera != null)
+			button.cameras = [camera];
 		state.add(button);
 		var b:MiniBtn = {
 			ui: button,

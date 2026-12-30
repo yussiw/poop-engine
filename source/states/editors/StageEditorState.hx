@@ -58,6 +58,7 @@ class StageEditorState extends FlxState {
 		add(info);
 
 		ui = new MiniUi(this);
+		ui.camera = hud;
 		var row = 0;
 		function btn(label:String, cb:Void->Void) {
 			ui.add(1070, 10 + row * 46, 200, 40, label, cb);
