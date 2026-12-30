@@ -178,6 +178,34 @@ class MainMenuState extends FlxState {
 		Script.switchState(it.action != null ? it.action : it.id);
 	}
 
+	var holdTime:Float = 0;
+	var holdX:Float = 0;
+	var holdY:Float = 0;
+
+	// dedo (ou mouse) parado por 1 segundo
+	function longPress(elapsed:Float):Bool {
+		var down = FlxG.mouse.pressed;
+		var px:Float = FlxG.mouse.x;
+		var py:Float = FlxG.mouse.y;
+		#if FLX_TOUCH
+		for (t in FlxG.touches.list)
+			if (t.pressed) {
+				down = true;
+				px = t.x;
+				py = t.y;
+				break;
+			}
+		#end
+		if (!down || holdTime == 0 || Math.abs(px - holdX) > 30 || Math.abs(py - holdY) > 30) {
+			holdTime = down ? elapsed : 0;
+			holdX = px;
+			holdY = py;
+			return false;
+		}
+		holdTime += elapsed;
+		return holdTime >= 1;
+	}
+
 	override function update(elapsed:Float):Void {
 		Controls.update();
 		super.update(elapsed);
@@ -207,6 +235,10 @@ class MainMenuState extends FlxState {
 		}
 		if (Controls.tap && Controls.tapX >= versionTxt.x && Controls.tapX <= versionTxt.x + versionTxt.width + 20 && Controls.tapY >= versionTxt.y - 10) {
 			TransitionSubState.go(new ModSelectState());
+			return;
+		}
+		if (FlxG.keys.justPressed.SEVEN || longPress(elapsed)) {
+			openSubState(new EditorsSubState());
 			return;
 		}
 		if (Controls.swipeLeft || FlxG.keys.justPressed.TAB) {
