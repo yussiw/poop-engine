@@ -135,6 +135,12 @@ class MiniUi {
 	}
 
 	public function update(elapsed:Float):Void {
+		// o haxeui pode trocar a camera dos botoes, entao corrige aqui
+		if (camera != null)
+			for (b in btns)
+				if (b.ui.cameras == null || b.ui.cameras[0] != camera)
+					b.ui.cameras = [camera];
+
 		read();
 		if (just) {
 			hitBtn = false;
