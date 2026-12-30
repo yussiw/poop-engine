@@ -22,3 +22,4 @@ hitbox fix
 linguagem completa eu acho do pt br & eng
 modo practice e botplay + video e noteskin, tambem com notetype
 novo menu legal de editor
+essa engine é uma bosta
