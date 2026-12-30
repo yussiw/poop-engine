@@ -20,6 +20,7 @@ class FpsInfo extends TextField {
 	var peakMem:Float = 0;
 	var lastText:String = "";
 	var lastScale:Float = 0;
+	var inEditor:Bool = false;
 	var deviceText:String = null;
 	var staticText:String = null;
 	var memTimer:Float = 1;
@@ -63,7 +64,14 @@ class FpsInfo extends TextField {
 
 		if (!visible)
 			return;
-		rescale();
+
+		// nos editores: so FPS e memoria, no canto de baixo e meio transparente
+		var editor = FlxG.state != null && StringTools.startsWith(Type.getClassName(Type.getClass(FlxG.state)), "states.editors.");
+		if (editor != inEditor) {
+			inEditor = editor;
+			alpha = editor ? 0.55 : 1;
+			lastText = ""; // refaz o texto na hora
+		}
 
 		memTimer += dt;
 		if (memTimer < 0.5 && lastText != "")
@@ -77,8 +85,13 @@ class FpsInfo extends TextField {
 			if (first < 0)
 				first = t.length;
 			setTextFormat(bigFmt, 0, first);
-			setTextFormat(smallFmt, first, t.length);
+			if (inEditor)
+				setTextFormat(smallFmt, 0, t.length);
+			else
+				setTextFormat(smallFmt, first, t.length);
 		}
+		// depois do texto, porque a posicao de baixo depende da altura dele
+		rescale();
 	}
 
 	static function fontName():String {
@@ -90,9 +103,6 @@ class FpsInfo extends TextField {
 	}
 
 	function rescale():Void {
-		// Ancora o texto na área real do jogo (a janela com barras pretas dos lados),
-		// usando o que o ScaleMode do Flixel já calculou: offset = onde a janela começa,
-		// scale = quanto ela foi ampliada em relação aos 1280x720 do jogo.
 		var game = FlxG.game;
 		var mode = FlxG.scaleMode;
 		if (game == null || mode == null)
@@ -102,15 +112,17 @@ class FpsInfo extends TextField {
 		if (sx <= 0 || sy <= 0)
 			return;
 
-		x = game.x + MARGIN_X * sx;
-		y = game.y + MARGIN_Y * sy;
 		if (sy != lastScale) {
 			lastScale = sy;
 			scaleX = scaleY = sy;
 		}
+		x = game.x + MARGIN_X * sx;
+		y = inEditor ? game.y + (FlxG.height - MARGIN_Y) * sy - height : game.y + MARGIN_Y * sy;
 	}
 
 	function build():String {
+		if (inEditor)
+			return "FPS: " + currentFPS + "  |  " + mb(System.totalMemory);
 		if (staticText == null)
 			staticText = engineLine();
 		if (deviceText == null)
