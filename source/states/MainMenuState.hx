@@ -181,6 +181,8 @@ class MainMenuState extends FlxState {
 	var holdTime:Float = 0;
 	var holdX:Float = 0;
 	var holdY:Float = 0;
+	// o dedo ja deslizou: so volta a valer depois de soltar
+	var holdMoved:Bool = false;
 
 	// dedo (ou mouse) parado por 1 segundo
 	function longPress(elapsed:Float):Bool {
@@ -196,10 +198,21 @@ class MainMenuState extends FlxState {
 				break;
 			}
 		#end
-		if (!down || holdTime == 0 || Math.abs(px - holdX) > 30 || Math.abs(py - holdY) > 30) {
-			holdTime = down ? elapsed : 0;
+		if (!down) {
+			holdTime = 0;
+			holdMoved = false;
+			return false;
+		}
+		if (holdMoved)
+			return false;
+		if (holdTime == 0) {
+			holdTime = elapsed;
 			holdX = px;
 			holdY = py;
+			return false;
+		}
+		if (Math.abs(px - holdX) > 30 || Math.abs(py - holdY) > 30) {
+			holdMoved = true;
 			return false;
 		}
 		holdTime += elapsed;

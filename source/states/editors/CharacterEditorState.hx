@@ -536,7 +536,7 @@ class CharacterEditorState extends FlxState {
 			return;
 		}
 		leaving = true;
-		TransitionSubState.go(new OptionsState());
+		TransitionSubState.go(new states.MainMenuState());
 	}
 
 	override function destroy():Void {

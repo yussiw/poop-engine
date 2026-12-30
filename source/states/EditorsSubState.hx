@@ -17,6 +17,8 @@ class EditorsSubState extends FlxSubState {
 
 	var icons:Array<FlxSprite> = [];
 	var labels:Array<Alphabet> = [];
+	// posicao original de cada letra dentro da palavra
+	var offsets:Array<Array<Float>> = [];
 	var sizes:Array<Float> = [0.85, 0.85, 0.85, 0.85];
 	var cam:FlxCamera;
 	var cur:Int = 0;
@@ -26,15 +28,9 @@ class EditorsSubState extends FlxSubState {
 	override function create():Void {
 		super.create();
 		cam = new FlxCamera();
-		cam.bgColor = FlxColor.BLACK;
+		cam.bgColor = 0xAA000000;
 		FlxG.cameras.add(cam, false);
 		cameras = [cam];
-
-		var bg = new FlxSprite().loadGraphic(Paths.image("menus/menuBG"));
-		bg.setGraphicSize(FlxG.width, FlxG.height);
-		bg.updateHitbox();
-		bg.color = 0xFF666666;
-		add(bg);
 
 		for (i in 0...4) {
 			var icon = new FlxSprite().loadGraphic(Paths.image("menus/editors/" + ICONS[i]));
@@ -44,6 +40,7 @@ class EditorsSubState extends FlxSubState {
 			var label = new Alphabet(0, 0, NAMES[i]);
 			add(label);
 			labels.push(label);
+			offsets.push([for (l in label.members) l.x - label.x]);
 		}
 		select(0);
 	}
@@ -64,17 +61,12 @@ class EditorsSubState extends FlxSubState {
 		icon.setPosition(130 - icon.width / 2, cy - icon.height / 2);
 		icon.alpha = alpha;
 
-		var x:Float = 225;
-		var previousEnd:Float = -1;
-		var baseX:Float = 0;
-		for (l in labels[i].members) {
-			// guarda a posicao original de cada letra em ID para poder escalar
-			if (l.ID <= 0)
-				l.ID = Std.int(l.x - labels[i].x) + 1;
-			baseX = l.ID - 1;
+		var letters = labels[i].members;
+		for (n in 0...letters.length) {
+			var l = letters[n];
 			l.scale.set(k, k);
 			l.updateHitbox();
-			l.setPosition(x + baseX * k, cy - l.height / 2);
+			l.setPosition(225 + offsets[i][n] * k, cy - l.height / 2);
 			l.alpha = alpha;
 		}
 	}
@@ -101,8 +93,16 @@ class EditorsSubState extends FlxSubState {
 			layout(i);
 		}
 
+		if (Controls.back || Controls.swipeLeft) {
+			FlxG.sound.play(Paths.sfx("menu/cancel"), 0.7);
+			close();
+			return;
+		}
 		if (waitRelease) {
-			var down = FlxG.mouse.pressed;
+			var down = false;
+			#if !mobile
+			down = FlxG.mouse.pressed;
+			#end
 			#if FLX_TOUCH
 			for (t in FlxG.touches.list)
 				if (t.pressed)
@@ -112,11 +112,6 @@ class EditorsSubState extends FlxSubState {
 			return;
 		}
 
-		if (Controls.back) {
-			FlxG.sound.play(Paths.sfx("menu/cancel"), 0.7);
-			close();
-			return;
-		}
 		if (Controls.next)
 			select(cur + 1);
 		if (Controls.prev)

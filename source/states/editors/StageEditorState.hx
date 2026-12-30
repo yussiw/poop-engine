@@ -259,7 +259,7 @@ class StageEditorState extends FlxState {
 			info.text = "Unsaved changes! Tap Back again to discard.";
 			return;
 		}
-		TransitionSubState.go(new OptionsState());
+		TransitionSubState.go(new states.MainMenuState());
 	}
 
 	override function update(elapsed:Float):Void {

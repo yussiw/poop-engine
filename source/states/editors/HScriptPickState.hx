@@ -113,7 +113,7 @@ class HScriptPickState extends FlxState {
 		if (Controls.swipeRight || Controls.back) {
 			FlxG.sound.play(Paths.sfx("menu/cancel"), 0.6);
 			leaving = true;
-			TransitionSubState.go(new OptionsState());
+			TransitionSubState.go(new states.MainMenuState());
 			return;
 		}
 		if (Controls.accept) {
